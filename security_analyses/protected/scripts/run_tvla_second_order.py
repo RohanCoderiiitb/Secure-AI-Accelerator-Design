@@ -231,8 +231,12 @@ def biv_plots(prefix, rb_by, thr):
     os.makedirs(os.path.dirname(os.path.abspath(prefix)) or ".", exist_ok=True)
     names = [p for p in PROXIES if p in rb_by]
 
-    # |t| for every pair (upper triangle), threshold-crossing pairs circled
-    fig, axes = plt.subplots(1, len(names), figsize=(5.4 * len(names), 4.8), squeeze=False)
+    # |t| for every pair (upper triangle), threshold-crossing pairs circled.
+    # Same look for every design; long traces get bigger panels and labels.
+    T0 = rb_by[names[0]]["n_samples"]
+    big = T0 > 40
+    w = 8.0 if big else 5.4
+    fig, axes = plt.subplots(1, len(names), figsize=(w * len(names), w * 0.9), squeeze=False)
     for ax, p in zip(axes[0], names):
         r = rb_by[p]
         T = r["n_samples"]
@@ -243,19 +247,31 @@ def biv_plots(prefix, rb_by, thr):
                        interpolation="nearest", aspect="auto")
         over = np.abs(r["t_pairs"]) > thr
         if over.any():
-            ax.scatter(r["pairs_i"][over], r["pairs_j"][over], s=28, facecolors="none",
-                       edgecolors="r", lw=1.0, label="|t| > %.1f" % thr)
-        for a, b, *_ in r["confirmed_pairs"]:
-            ax.scatter([a], [b], s=60, marker="x", c="r")
-        ax.set_xlabel("cycle 1")
-        ax.set_ylabel("cycle 2")
+            ax.scatter(r["pairs_i"][over], r["pairs_j"][over], s=90 if big else 28,
+                       facecolors="none", edgecolors="r", lw=1.6 if big else 1.0,
+                       label="|t| > %.1f" % thr)
+        for a_, b_, *_ in r["confirmed_pairs"]:
+            ax.scatter([a_], [b_], s=120 if big else 60, marker="x", c="r", lw=2)
+        if big:                                       # name the 3 strongest pairs
+            placed = []
+            for x, y, tt, *_ in r["top_pairs"][:3]:
+                if any(abs(x - u) <= 6 and abs(y - v) <= 6 for u, v in placed):
+                    continue
+                placed.append((x, y))
+                ax.annotate("(%d, %d)  t = %.1f" % (x, y, tt), (x, y), xytext=(-95, 25),
+                            textcoords="offset points", fontsize=9, color="white",
+                            bbox=dict(boxstyle="round,pad=0.25", fc="black", ec="none", alpha=0.75),
+                            arrowprops=dict(arrowstyle="-", color="white", lw=0.8))
+        ax.set_xlabel("cycle 1", fontsize=11 if big else 10)
+        ax.set_ylabel("cycle 2", fontsize=11 if big else 10)
         ax.set_title("%s: max|t| %.2f at (%d, %d), %d confirmed"
                      % (p, r["max_abs_t"], r["argmax_pair"][0], r["argmax_pair"][1], r["n_confirmed"]),
-                     fontsize=9)
+                     fontsize=11 if big else 9)
         fig.colorbar(im, ax=ax, label="|t|")
         if over.any():
-            ax.legend(fontsize=7, loc="upper left")
-    fig.suptitle("Bivariate second-order Welch t (centered product of two cycles), fixed vs random")
+            ax.legend(fontsize=8 if big else 7, loc="upper left")
+    fig.suptitle("Bivariate second-order Welch t (centered product of two cycles), fixed vs random",
+                 fontsize=13 if big else 12)
     fig.tight_layout()
     fig.savefig(prefix + "__bivariate__t-heatmap.png", dpi=140)
     plt.close(fig)

@@ -265,7 +265,7 @@ VVPF  := $(BUILD)/tb_$(SUF).vvp
 ABS   := $(CURDIR)
 TTDF  := $(if $(filter 1,$(TTD)),--ttd --repeats $(REPEATS),)
 
-.PHONY: arr_biv acc_biv arr_biv_all acc_biv_all biv_all acc_cycles acc_throughput acc_sensitivity acc_sensitivity_all dirs check build null tvla tvla2_selftest tvla2_null tvla2 \
+.PHONY: arr_biv acc_biv arr_biv_all acc_biv_all biv_all biv_full acc_cycles acc_throughput acc_sensitivity acc_sensitivity_all dirs check build null tvla tvla2_selftest tvla2_null tvla2 \
         adla_null adla maskoff all main clean func \
         latency func_acc acc_all acc_random acc_fixed acc_build acc_list requant_tvla requant_2nd_adla \
         shuffle_func shuffle_tvla shuffle_2nd_adla shuffle_cpa shuffle_cpa_only
@@ -641,6 +641,7 @@ acc_sensitivity:
 #   make acc_biv ABUILD=both ACTS=random|fixed   complete accelerator: bivariate on
 #        the existing traces/complete_accelerator_<build>_<acts>.npz (no new simulation)
 #   make arr_biv_all / acc_biv_all   both activation cases;  make biv_all   all four
+#   make biv_full BIV_N=40000   array AND complete accelerator both simulated at BIV_N traces
 #   knobs: BIV_N=10000 traces (array), BIV_PERM=100 label shuffles for the null,
 #          BIV_MAXLAG= (empty = every pair of cycles)
 #   plots: out/second_order_tvla_outputs/<design>/...__bivariate__{t-heatmap,max-t-per-cycle}.png
@@ -681,6 +682,15 @@ biv_all:
 	$(PY) $(SCRIPTS)/run_tvla_second_order.py --self-test
 	$(MAKE) --no-print-directory arr_biv_all
 	$(MAKE) --no-print-directory acc_biv_all ABUILD=$(ABUILD)
+
+# one command, BIV_N traces for BOTH designs: array (simulated) and complete accelerator
+# (re-simulated with ACC_TRACES=BIV_N, overwrites traces/complete_accelerator_*), fixed + random
+biv_full:
+	$(PY) $(SCRIPTS)/run_tvla_second_order.py --self-test
+	$(MAKE) --no-print-directory arr_biv_all BIV_N=$(BIV_N)
+	@for a in fixed random; do \
+	  $(MAKE) --no-print-directory acc_build ABUILD=$(ABUILD) ACTS=$$a ACC_TRACES=$(BIV_N) || exit 1; \
+	  $(MAKE) --no-print-directory acc_biv ABUILD=$(ABUILD) ACTS=$$a || exit 1; done
 
 # =====================================================================
 # Stand-alone masked requantizer TVLA (fixed vs random acc_in),
