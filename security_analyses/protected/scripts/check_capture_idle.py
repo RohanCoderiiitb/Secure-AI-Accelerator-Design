@@ -1,15 +1,6 @@
 #!/usr/bin/env python3
-"""Capture-window check: the power proxy must be back at idle at the end of
-every captured trace.
-
-Reads the .npz written by vcd_power.py and fails (exit 1) if, in ANY trace,
-the last IDLE captured cycles (default 3) show any activity in the dumped
-scope (P_tot = register Hamming distance + combinational toggles). A
-non-zero value there means the window was cut while the design was still
-working on the trace, i.e. leakage after the window would be missed.
-
-Usage: check_capture_idle.py --npz traces/x.npz [--idle 3] [--tol 0]
-"""
+"""Capture-window check: exit 1 if any trace still shows activity (P_tot)
+in its last --idle captured cycles."""
 import argparse
 import sys
 

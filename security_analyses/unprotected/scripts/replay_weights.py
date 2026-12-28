@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""
-Regenerate every random byte tb_qif_systolic.sv drew, from the seed alone.
-Draw order per trace (30 draws): secret(w00), context(a0), w[r][c] in
-row-major order skipping (0,0) [24 draws], then a[1..4] [4 draws].
-Returns W (n,5,5) int8 and A (n,5) int8.
-"""
+"""Regenerate the weights W (n,5,5) and activations A (n,5) of tb_qif_systolic.sv from the seed.
+Draw order per trace: w00, a0, the other 24 weights row-major, a1..a4."""
 import numpy as np
 M = (1 << 64) - 1
 ROWS = COLS = 5

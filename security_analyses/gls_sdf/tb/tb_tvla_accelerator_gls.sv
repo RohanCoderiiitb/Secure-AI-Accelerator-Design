@@ -3,7 +3,7 @@
 // tb_tvla_accelerator_gls.sv -- TVLA dataset for the complete accelerator,
 //                               for GATE-LEVEL simulation with SDF delays
 //
-// This is protected_designs/complete_accelerator/tb_tvla_accelerator.sv with
+// This is protected_designs/complete_accelerator/shared_mask/tb_tvla_accelerator.sv with
 // only the changes a netlist needs. The stimulus is IDENTICAL: same plusargs,
 // same PRNG (sca_capture.vh), same random group order, same per-trace
 // sequence (calibration tile, memory writes, start, capture window, drain).

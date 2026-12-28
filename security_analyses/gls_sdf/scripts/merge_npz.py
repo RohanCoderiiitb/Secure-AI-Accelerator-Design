@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
-"""
-merge_npz.py -- join the per-job trace files of one run into one .npz.
-
-Every job of a run used the same fixed weights/activations and its own
-random traces (see +JOB in the testbench), so the traces simply stack.
-Also warns if two jobs produced bit-identical FIXED-group traces (that would
-mean they replayed the same on-chip masks; see the README).
-
-Usage: merge_npz.py out.npz job0.npz job1.npz ...
-"""
+"""Join the per-job trace files of one run into one .npz: merge_npz.py <out.npz> <job.npz>...
+Warns if two jobs replayed the same on-chip masks (identical fixed-group traces)."""
 import sys
 
 import numpy as np
@@ -31,9 +23,8 @@ def main(out, files):
             res[k] = np.concatenate([d[k] for d in ds], axis=0)
         else:
             res[k] = ds[0][k]
-    # cross-job duplicate check (fixed group). A design with no on-chip
-    # randomness (unprotected, ACTS=fixed) repeats its fixed traces anyway;
-    # only warn when the traces WITHIN a job are distinct but repeat ACROSS jobs.
+    # warn only when fixed traces are distinct within a job but repeat across jobs
+    # (a design without on-chip randomness repeats them anyway)
     seen, cross, within, nfix = {}, 0, 0, 0
     for j, d in enumerate(ds):
         P, lab = d["P_tot"], d["labels"]

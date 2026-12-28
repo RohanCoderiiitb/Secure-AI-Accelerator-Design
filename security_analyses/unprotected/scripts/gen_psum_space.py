@@ -1,22 +1,6 @@
 #!/usr/bin/env python3
-"""
-gen_psum_space.py -- exhaustive secret space for SECRET=psum on the
-centre PE of the 5x5 array.
-
-The partial sum entering the centre PE (row 2, col 2) in one tile is
-
-    w[0][2]*a0 + w[1][2]*a1        (INT8 weights and activations)
-
-so it lies in [-32512, 32768]. Not every integer in that range is a sum
-of two INT8 products: only the reachable values are part of the secret
-space -- enumerating unreachable ones would put probability mass on
-states the hardware never occupies.
-
-Writes one 32-bit two's-complement hex value per line, ascending, for
-$readmemh in tb_qif_array_centre.sv.
-
-    python3 gen_psum_space.py --rows-above 2 --out ../build/psum_space.hex
-"""
+"""Write every reachable partial sum entering the centre PE of the 5x5 array
+(w0*a0 + w1*a1, INT8), the exhaustive secret space for SECRET=psum."""
 import argparse
 import os
 

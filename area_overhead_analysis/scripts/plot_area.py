@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
-"""Plot post-route area from results/area_results.csv.
-
-  results/area_postroute.png  - post-route area per design, one panel per
-                                hierarchy level (multiplier / PE / array; scales
-                                differ ~200x, so no shared axis). Each design gets
-                                three bars side by side - total, register,
-                                combinational - with the total-area overhead vs.
-                                the baseline under its name.
-  results/area_overhead.png   - masked / unmasked area ratio for every masked
-                                design, one small panel per metric: total,
-                                register, combinational, die.
-"""
+"""Plot results/area_results.csv: area_postroute.png (area per design)
+and area_overhead.png (masked / unmasked overhead per area component)."""
 import csv
 from pathlib import Path
 

@@ -1,55 +1,6 @@
 #!/usr/bin/env python3
-"""
-mask_leak_analysis.py -- do the power traces carry information about the array masks R?
-
-WHAT IS TESTED
-    Using the per-trace mask log written by tb_log_masks.sv (R per row, per trace)
-    and the stored power-proxy matrix X[trace, cycle], three dependence measures
-    are computed for every row r and every cycle:
-      1. BIT-SPLIT WELCH t   traces split by one mask bit (0/1), |t| > thr.
-                             95 splits (5 rows x 19 bits) x cycles: with thr 4.5
-                             expect ~0.1 false alarms in total on pure noise.
-      2. NICV                between-class variance / total variance, class =
-                             Hamming-weight bin of R_row (6 bins). Family-wise
-                             p-value from a label-permutation null (max over cycles).
-      3. MUTUAL INFORMATION  I(trace value ; HW-bin of R_row) in bits, plug-in with
-                             Miller-Madow bias correction, same permutation null.
-                             This is the QIF-style number: how many bits per cycle
-                             the proxy reveals about the Hamming weight of that mask.
-
-POPULATION (--pop random, the default)
-    Only traces with RANDOM weights are used (eff == 1 in the log), so the weight is not
-    a constant that makes every share a fixed function of R.
-
-    CORRECTION (earlier versions of this note were wrong): with random weights the share
-    s = w - R is uniform on its own, but it is NOT independent of R. The weight has 8 bits
-    and the mask 19, so s lies within +-128 of -R and corr(HW(s), HW(R)) is about -0.52.
-    Any net that carries the share therefore also shows up as "depends on R". A flag
-    here does NOT mean the net carries the mask itself. To tell mask nets from share
-    nets use array_bivariate.py scan (joint regression on HW(R) and HW(s), or the
-    location-resolved shadow-PE / main-PE channels).
-
-WHAT A POSITIVE MEANS
-    Shadow-PE nets carry R directly and are expected to depend on it. A dependence on R
-    in a main-PE window usually means the share leaks there (see the correction above).
-    This script says WHERE the proxy depends on R and how strongly. Whether R and w - R
-    can be COMBINED to recover the weight is a separate question: array_bivariate.py bivar.
-
-LIMITS
-    * HW(R_row) and single bits are only two views of R. No dependence on them does
-      not prove no dependence on R (e.g. on a product term act*R).
-    * Low power with few traces: use sens_calib.py to see what effect size your
-      trace count can detect before reading a "nothing found".
-    * Dependence is measured on the stored proxy only (zero-delay toggle counts).
-
-INPUT
-    --npz FILE --prop P_comb|P_reg|P_tot   traces (keys are listed on load)
-    --masklog masklog.csv                  from tb_log_masks.sv (same run order)
-    --rows 5 --sw 19                       array rows and mask width of the build
-    --meta FILE (optional)                 meta.csv with a begin/start time column:
-                                           checked against the log's begin_ps
-    --selftest                             synthetic data with injected leaks
-"""
+"""Test whether the power traces carry information about the array masks R, using the mask log.
+Method: security_analyses/docs/SCRIPT_NOTES.md."""
 import argparse, csv, sys
 import numpy as np
 

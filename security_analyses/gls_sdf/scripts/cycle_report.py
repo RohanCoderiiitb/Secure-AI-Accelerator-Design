@@ -1,30 +1,6 @@
 #!/usr/bin/env python3
-"""
-cycle_report.py -- cycle-by-cycle log of one glitch trace file, to find out
-WHERE (which cycle, which block) and HOW (registers, combinational logic,
-glitches) a leak happens.
-
-Writes, with prefix OUT:
-  OUT__cycle_log.csv    one row per cycle:
-      mean energy of the fixed / random group for P_reg, P_comb, P_tot, P_func,
-      P_glitch, P_switch (wire charging only), P_internal (cell internal /
-      hidden / clock-pin energy); glitch share of the cycle;
-      1st-order t and 2nd-order univariate t for every proxy;
-      bivariate 2nd-order (P_tot): max |t| over all pairs that contain the
-      cycle, and the partner cycle of that maximum
-  OUT__cycle_blocks.csv one row per (cycle, block): mean energy fixed / random,
-      1st-order t, 2nd-order univariate t (P_block from gls_power.py: one block
-      per top-level unit, one per PE / shadow PE inside the array)
-  OUT__leak_report.txt  plain-language summary: every cycle with |t| > 4.5 in
-      any test, and the blocks with the largest |t| in that cycle
-
-Statistics: Welch t between the two groups (labels 0 = fixed, 1 = random).
-2nd-order univariate: values centred on their own group mean, then squared.
-Bivariate: centred product of two cycles. These are the textbook definitions;
-the official plots come from your run_tvla*.py / run_adla.py scripts.
-
-Usage: cycle_report.py --npz run.npz --out dir/prefix [--null] [--thr 4.5]
-"""
+"""Cycle-by-cycle and per-block leak log of one glitch trace file.
+Usage: cycle_report.py --npz run.npz --out dir/prefix [--null] [--thr 4.5]"""
 import argparse
 import os
 
@@ -118,7 +94,7 @@ def main():
     cols["P_tot_biv_partner_cycle"] = bp
 
     names = list(cols)
-    with open(args.out + "__cycle_log.csv", "w") as f:
+    with open(args.out + "_cycles.csv", "w") as f:
         f.write("# %s | %s | %d fixed + %d random traces | %s\n"
                 % (os.path.basename(args.npz), model, nF, nR, "NULL dataset" if args.null else "fixed vs random"))
         f.write("# energies in fJ per cycle; t1 = 1st-order t, t2 = 2nd-order univariate t, "
@@ -134,7 +110,7 @@ def main():
         B = d["P_block"]                               # trace x block x cycle
         bnames = [str(x) for x in d["block_names"]]
         bt1 = np.zeros((len(bnames), ncyc)); bt2 = np.zeros((len(bnames), ncyc))
-        with open(args.out + "__cycle_blocks.csv", "w") as f:
+        with open(args.out + "_blocks.csv", "w") as f:
             f.write("cycle,block,mean_fixed,mean_random,t1,t2\n")
             for k, bn in enumerate(bnames):
                 x = B[:, k, :].astype(np.float64)
@@ -196,11 +172,11 @@ def main():
                 for k in order:
                     if score[k] > 0:
                         L.append("      %-40s %7.2f / %7.2f" % (bnames[k], bt1[k, c], bt2[k, c]))
-    with open(args.out + "__leak_report.txt", "w") as f:
+    with open(args.out + "_leaks.txt", "w") as f:
         f.write("\n".join(L) + "\n")
     print("\n".join(L[:12]))
-    print("[cycle_report] wrote %s__cycle_log.csv%s, %s__leak_report.txt"
-          % (args.out, ", __cycle_blocks.csv" if have_blocks else "", args.out))
+    print("[cycle_report] wrote %s_cycles.csv%s, %s_leaks.txt"
+          % (args.out, ", _blocks.csv" if have_blocks else "", args.out))
 
 
 if __name__ == "__main__":

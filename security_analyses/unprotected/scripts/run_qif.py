@@ -1,51 +1,6 @@
 #!/usr/bin/env python3
-"""
-run_qif.py -- driver: enumerated .npz -> quantitative leakage report.
-
-    python3 qif_validate.py                       # ALWAYS first
-    python3 run_qif.py --npz ../traces/qif_pe.npz --snr
-    python3 run_qif.py --npz ../traces/qif_mult_wt.npz \
-        --si --si-out ../out/specific_inf_outputs/qif_mult_wt \
-        --si-snrs 100 10 1 0.1
-
-CHANGES (SI extension, on top of the validated MI path -- MI outputs,
-CSV columns and --plot are untouched):
-  * fix: the SI profile plot used to pick its own peak cycle instead of
-    the report cycle `cyc`, so the plot and the printed text could
-    disagree. Both now use `cyc`.
-  * --si now also writes one all-cycle heatmap (cycle x secret value,
-    SI, P_tot) and records each secret's max-over-cycles SI (elementwise
-    max, never summed across cycles) in the SI json/npz.
-  * --si now also reports per-secret Bayes success succ(w) -- the
-    probability a MAP attacker's guess equals w when S=w, ties split
-    evenly -- next to SI in the report and in the SI json/npz.
-  * new --si-snrs flag: per-secret SI under additive Gaussian noise,
-    by quadrature over the same known Gaussian-mixture components used
-    by qif_estimate.mi_vs_snr (no sampling), at the report cycle.
-  * the SI report (text and json) now states the prior, the report
-    cycle, EXACT/SAMPLED per proxy, that PE figures are conditional on
-    psum_in = 0, and that zero-delay HD proxies have no glitches -- so
-    SI values are a lower bound on gate-level leakage and an upper
-    bound with respect to measurement noise.
-
-Reports, per power proxy:
-  * per-cycle MI  -- literally the "leaked bits per clock cycle" figure
-  * L_min, H_inf(S|O)  -- one-guess vulnerability and bits remaining
-  * three threat models when a context column is present
-  * g-leakage vs tolerance eps -- the neural-network IP curve
-  * MI vs SNR, computed semi-analytically rather than estimated
-  * --si: per-secret Specific Information SI(w) and Bayes success
-    succ(w), the per-cycle channels already built for the MI table,
-    reused rather than rebuilt. Files (json/npz/png) are written under
-    --si-out, kept separate from --plot so SI artifacts never land in
-    the QIF output directory.
-  * --si-snrs: per-secret SI under Gaussian measurement noise, exact by
-    quadrature, at the report cycle.
-
-Every number is tagged EXACT or SAMPLED. Exact means the input space was
-enumerated exhaustively, the channel is the true channel, and the figure
-is a bound. Never merge the two in one column without the tag.
-"""
+"""Driver: enumerated .npz -> quantitative leakage (MI, SI) report; run qif_validate.py first.
+Example: run_qif.py --npz ../traces/qif_pe.npz --snr"""
 
 import argparse
 import csv
@@ -166,11 +121,7 @@ def do_si_plots(prefix, si_profile, mean_si, per_cycle, s_vals, dut, secret_name
 
 
 def do_si_heatmap(prefix, si_profile, s_vals, dut, secret_name):
-    """
-    All-cycle view: one heatmap of SI(w) over (cycle, secret value) for
-    P_tot. This is a view of the same si_profile array reported in the
-    json/npz -- cycles are never summed, only laid out on an axis.
-    """
+    """Heatmap of SI(w) over (cycle, secret value) for P_tot."""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -232,10 +183,8 @@ def main():
 
     d, meta = load(args.npz)
     secret = d["secret_val"]
-    # Group by context_id, not context_val: the value is a signed INT8 and
-    # goes negative, which would fail a naive ">= 0 means present" test.
-    # The id is always a non-negative enumeration index, with -1 reserved
-    # for "this capture had no context dimension".
+    # group by context_id, not context_val: the value can be negative,
+    # the id is >= 0 and -1 means no context dimension
     context = d["context_id"]
     context_display = d["context_val"]
     T = meta["capture_cycles"]
@@ -280,17 +229,8 @@ def main():
                         for i, p in enumerate(PROXIES))
         print("  %5d  %s" % (t, cells))
 
-    # MARGINAL THREAT MODEL ONLY.
-    #
-    # The attacker is assumed to know neither the secret nor the public
-    # context. Context therefore stays unconditioned and is marginalised
-    # out of p(o|s), so its variation acts as algorithmic noise rather
-    # than as information the adversary holds. This is the conservative,
-    # weakest-attacker assumption and the one reported here.
-    #
-    # Note the capture still enumerates contexts exhaustively -- that is
-    # what makes the marginalisation exact rather than sampled. The
-    # contexts are integrated over, not conditioned on.
+    # marginal threat model only: the attacker knows neither secret nor context,
+    # so the context is marginalised out of p(o|s)
     print("\n  Threat model: MARGINAL -- attacker knows neither the secret\n"
           "  nor the context. Context is marginalised out, so its variation\n"
           "  acts as algorithmic noise. Contexts are still enumerated in the\n"

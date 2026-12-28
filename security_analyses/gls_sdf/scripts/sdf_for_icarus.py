@@ -1,31 +1,6 @@
 #!/usr/bin/env python3
-"""
-sdf_for_icarus.py -- make an OpenSTA SDF usable by Icarus Verilog 12.
-
-Icarus 12 silently skips two things that OpenSTA writes:
-  1. COND (conditional) IOPATH entries   -> those cells keep the dummy
-                                            0.1 ns delay from stdcells.v
-  2. INTERCONNECT (wire) delays           -> wire delays are lost
-This script rewrites the SDF so nothing is lost:
-  1. Every COND IOPATH becomes a plain IOPATH. If one input->output arc
-     has several conditions, the largest delay is kept.
-  2. Every wire delay (driver pin -> load pin) is added to the IOPATH
-     delays of the LOAD cell that start at that load pin.
-     (A wire into a flip-flop clock pin is added to its CK->Q delay.
-      A wire into a flip-flop D pin has no IOPATH to go into; it only
-      affects setup/hold checks, so it is dropped.)
-  3. Icarus cannot resolve an SDF instance whose NAME contains a '.'
-     (it reads the dot as a hierarchy step: "Cannot find g_row[0] in scope").
-     OpenROAD writes flat netlists with names like
-     u_array/g_row[0].g_col[0].pe_inst/_12_ , so with --netlist every
-     standard-cell instance is renamed to a plain identifier
-     (u_array_g_row_0__g_col_0__pe_inst__12_) in BOTH the SDF and a copy of
-     the netlist used for simulation. Only cell INSTANCE names change: net
-     names (what the VCD records) stay exactly as they are.
-Run OpenSTA with:  write_sdf -include_typ ...   (Icarus needs the typ value)
-
-Usage: python3 sdf_for_icarus.py in.sdf out.sdf [--netlist in.v out_sim.v]
-"""
+"""Rewrite an OpenSTA SDF for Icarus 12: merge COND and INTERCONNECT delays into plain IOPATHs.
+Usage: sdf_for_icarus.py <in.sdf> <out.sdf> [--netlist <in.v> <out.v>]"""
 import re
 import sys
 from collections import defaultdict

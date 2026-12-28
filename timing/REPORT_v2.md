@@ -1,6 +1,6 @@
 # Timing check -- complete accelerator, array + requantizer masked
 
-**Design:** `flexnn_top_protected` from `protected_designs/complete_accelerator/` (RTL as of 2026-11-17:
+**Design:** `flexnn_top_protected` from `protected_designs/complete_accelerator/shared_mask/` (RTL as of 2026-11-17:
 masked weight storage, masked activation units after the requantizer cores, per-column re-masking in
 the share buffer). 5x5 array, WAVES = 4, ACCW = 19, MW = 16, BW = 32, DOM_REG = 1, **NRQ = 1**.
 **Technology:** Cadence GPDK045 (gsclib045), fast `fast_vdd1v0` (1.1 V, 0 C) and slow `slow_vdd1v0`

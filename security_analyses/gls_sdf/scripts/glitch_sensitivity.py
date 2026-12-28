@@ -1,61 +1,6 @@
 #!/usr/bin/env python3
-"""
-glitch_sensitivity.py -- how small a leak would the GLITCH analysis have caught?
-
-Same idea, same leak models and same detection rules as
-../../protected/scripts/calibrate_sensitivity.py (it is imported, not copied),
-applied to the gate-level glitch traces (energies in fJ) and evaluated at ONE
-trace count only: all traces of the run (40000 = 20000 fixed + 20000 random).
-
-A synthetic leak of KNOWN size is planted at a clean cycle (or a clean pair of
-cycles), the exact detection rule of the main analysis is run on it many
-times, and the fraction of runs that catch it is the detection probability.
-The leak size where that reaches 95 % is the smallest reliably detectable leak.
-
-Tests and leak models
-  1st-order TVLA      shift   fixed group + Delta                     (main result)
-                      hd      Hamming-distance style leak, mean difference Delta
-                      spread  total Delta split over m neighbouring cycles
-                      pitfall why the x-axis must be Delta, not a raw scale factor
-  2nd-order univariate var    fixed group + (+a or -a, random sign): equal means,
-                              variance larger by a^2
-  2nd-order bivariate biv     two cycles c1, c2. Both groups get +a1 or -a1 at c1
-                              and +a2 or -a2 at c2, so every single cycle looks the
-                              same in both groups (same mean, same variance). In the
-                              fixed group the two signs are EQUAL (the cycles move
-                              together), in the random group they are independent:
-                              only the covariance of the two cycles differs, by a1*a2.
-                              Each cycle's leak is sized to its own spread
-                              (a1 = k sigma1, a2 = k sigma2), so the curve does not
-                              depend on how different the two spreads are.
-                              x-axis: covariance difference / (sigma1 sigma2) = k^2
-  ADLA                shift and var, the same planted leaks as above, so ADLA
-                      and the t-tests can be compared on the same leak
-
-Detection rules (identical to the main analysis)
-  1st order / 2nd univariate : as calibrate_sensitivity.py (Welch t, |t| > 4.5
-                               in both halves, same sign; 2nd order on the
-                               centred-squared traces)
-  bivariate                  : each group centred on its own mean, product of
-                               the two cycles, Welch t, |t| > 4.5 in both halves
-                               with the same sign (run_tvla_second_order.py)
-  ADLA                       : Anderson-Darling statistic above the permutation
-                               threshold in BOTH halves (adla.detect). The two
-                               half thresholds are computed once from the real
-                               traces, over the whole trace (max statistic), as
-                               in the main analysis.
-
-Resampling: the t-test models resample traces with replacement (bootstrap), as
-calibrate_sensitivity.py does. ADLA ranks the values and repeated traces would
-create artificial ties, so ADLA trials instead reshuffle each group without
-replacement (a new random half-split every trial) and plant a new random leak.
-
-Usage
-  python3 glitch_sensitivity.py --npz glitch_traces/X.npz --out glitch_outputs/X/sensitivity
-          [--proxies P_tot,P_reg,P_comb] [--cycles 33,75,135] [--trials 200]
-          [--ad-trials 100] [--ad-perm 250] [--levels 25] [--seed 1] [--part all|tvla|adla]
-  python3 glitch_sensitivity.py --self-test
-"""
+"""Smallest leak the glitch analysis would have caught: plants synthetic leaks in existing traces.
+Reuses the models and rules of protected/scripts/calibrate_sensitivity.py; energies in fJ."""
 
 import argparse
 import csv
@@ -69,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "protected", "scripts")))
 import calibrate_sensitivity as cal  # noqa: E402  (also puts unprotected/scripts on the path)
 import tvla  # noqa: E402
+from plot_names import plot_title, run_names  # noqa: E402
 import adla  # noqa: E402
 
 THR = tvla.THRESHOLD
@@ -79,13 +25,9 @@ def log(msg=""):
     print(msg, flush=True)
 
 
-# ---------------------------------------------------------------------
 # bivariate
-# ---------------------------------------------------------------------
 def biv_detect_rows(F1, F2, R1, R2):
-    """Bivariate rule on each row-trial. F1, F2: fixed group at the two cycles,
-    R1, R2: random group, all (trials, n). Each group centred on its own mean
-    (whole group, as run_tvla_second_order.py), then split in halves."""
+    """Bivariate rule per trial: groups centred on their own mean, then split in halves."""
     def prod(X1, X2):
         return (X1 - X1.mean(1, keepdims=True)) * (X2 - X2.mean(1, keepdims=True))
     YF, YR = prod(F1, F2), prod(R1, R2)
@@ -96,12 +38,7 @@ def biv_detect_rows(F1, F2, R1, R2):
 
 
 def biv_curve(x1, x2, lab, n, levels, trials, seed):
-    """x1, x2: neutralised columns of the two cycles. levels: rho = planted
-    covariance difference / (sigma1 sigma2). Each cycle gets a leak sized to ITS
-    OWN spread, a1 = sqrt(rho) sigma1 and a2 = sqrt(rho) sigma2, so the planted
-    covariance difference is a1 a2 = rho sigma1 sigma2 and the leak is equally
-    visible in both cycles whatever their spreads (the bivariate analogue of
-    measuring a first-order leak as Delta / sigma)."""
+    """Detection counts for a planted covariance difference; levels: rho = covariance / (sigma1 sigma2)."""
     s1, s2 = float(x1.std(ddof=1)), float(x2.std(ddof=1))
     iF, iR = np.flatnonzero(lab == 0), np.flatnonzero(lab == 1)
     hits = np.zeros(len(levels), dtype=int)
@@ -120,10 +57,8 @@ def biv_curve(x1, x2, lab, n, levels, trials, seed):
 
 
 def neutralise_pair(P, lab, c1, c2):
-    """Both cycles neutralised for second order (equal group means and
-    variances), and any REAL covariance between the two cycles removed inside
-    each group, so the only bivariate difference left is the planted one
-    (same idea as calibrate_sensitivity.neutralise)."""
+    """Equalise group means and variances at both cycles and remove any real
+    covariance, so only the planted bivariate leak is left."""
     x1 = cal.neutralise(P[:, c1], lab, 2)
     x2 = P[:, c2].astype(np.float64).copy()
     for g in (0, 1):
@@ -144,24 +79,16 @@ def biv_t_pair(P, lab, c1, c2):
 
 
 def theory_biv(rho, n):
-    """Expected detection probability of the planted two-cycle leak (each cycle
-    +-sqrt(rho) sigma_i) on independent cycles; n traces per group, half-split
-    rule (n/2 per group per half). In units of sigma1 sigma2 the product means
-    differ by rho; product variances are 1 + 2 rho (fixed) and 1 + 2 rho + rho^2
-    (random). Does not depend on how different the two spreads are."""
+    """Expected detection probability of the planted two-cycle leak on independent cycles
+    (half-split rule, n traces per group)."""
     rho = np.asarray(rho, dtype=np.float64)
     mu = rho / np.sqrt((2.0 + 4.0 * rho + rho ** 2) / (n / 2.0))
     return cal.phi(mu - THR) ** 2 + cal.phi(-mu - THR) ** 2
 
 
 def pick_pairs(P, lab, cycles, max_lag=8):
-    """For each planting cycle c, the nearest later cycle (lag 1..max_lag) that is
-    clean too (|t1|, |t2| < 2, nonzero spread), whose real bivariate |t| with c
-    is below 2, and that is NOT a copy of cycle c (correlation below 0.9). In idle
-    cycles the energy is the same number every cycle of a trace; such a partner
-    adds no information of its own and, once the shared part is removed, has no
-    spread left to plant a leak into. Falls back to earlier cycles if no later
-    one qualifies."""
+    """Pair each planting cycle with the nearest later clean cycle (lag <= max_lag)
+    that has no real bivariate leak and is not a copy of it."""
     F, R = P[lab == 0], P[lab == 1]
     t1, _ = tvla.welch_t(F, R)
     t2, _ = tvla.welch_t((F - F.mean(0)) ** 2, (R - R.mean(0)) ** 2)
@@ -181,9 +108,7 @@ def pick_pairs(P, lab, cycles, max_lag=8):
     return pairs
 
 
-# ---------------------------------------------------------------------
 # ADLA
-# ---------------------------------------------------------------------
 class AD:
     """ADLA at a fixed half size, with the normalisation of adla.ad_statistic."""
 
@@ -210,9 +135,8 @@ def ad_half_thresholds(P, lab, nperm, seed, alpha):
 
 
 def ad_curve(x, lab, model, levels, trials, seed, thr1, thr2, ad, hd_k=None):
-    """ADLA detection counts. model 'A' (shift, levels = Delta in fJ) or 'V'
-    (variance, levels = a in fJ). Each trial: both groups reshuffled without
-    replacement, cut into halves of ad.nh, new random leak planted."""
+    """ADLA detection counts for model 'A' (mean shift, Delta in fJ) or 'V' (variance, a in fJ).
+    Each trial reshuffles both groups, halves them and plants a new leak."""
     iF, iR = np.flatnonzero(lab == 0), np.flatnonzero(lab == 1)
     nh = ad.nh
     hits = np.zeros(len(levels), dtype=int)
@@ -233,9 +157,7 @@ def ad_curve(x, lab, model, levels, trials, seed, thr1, thr2, ad, hd_k=None):
     return hits
 
 
-# ---------------------------------------------------------------------
 # self test
-# ---------------------------------------------------------------------
 def self_test():
     log("calibrate_sensitivity.py self-test (first order, second order, spread):")
     cal.self_test()
@@ -276,14 +198,13 @@ def self_test():
     log("[SELF-TEST] PASS")
 
 
-# ---------------------------------------------------------------------
 # plots (one trace count only: all traces of the run)
-# ---------------------------------------------------------------------
-def plots(out, tag, res, meta):
+def plots(out, run, res, meta):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    tag = run_names(run)[0]
     n = meta["n"]
     ntot = meta["n_total"]
     lbl = "%d traces (%d fixed + %d random)" % (ntot, n, n)
@@ -303,9 +224,9 @@ def plots(out, tag, res, meta):
         ax.legend(fontsize=8)
 
     def save(fig, proxy, name, sup):
-        fig.suptitle("%s  %s: %s\n%s" % (tag, proxy, sup, lbl), fontsize=11)
+        fig.suptitle("%s\n%s" % (plot_title(run, "%s sensitivity: %s" % (proxy, sup)), lbl), fontsize=11)
         fig.tight_layout()
-        fig.savefig(os.path.join(out, "%s__%s__sensitivity_%s.png" % (tag, proxy, name)), dpi=150)
+        fig.savefig(os.path.join(out, "%s_sens_%s_%s.png" % (tag, proxy[2:], name)), dpi=150)
         plt.close(fig)
 
     adla_plot = _adla_plot_factory(res, plt, eb, deco, save)
@@ -329,7 +250,7 @@ def plots(out, tag, res, meta):
                     color=ln[0].get_color(), label="theory")
             deco(ax, "planted group-mean difference  Delta / sigma",
                  "cycle %d  (sigma = %.1f %s)" % (c, r["sigma"], UNIT))
-        save(fig, proxy, "shift", "first-order TVLA, mean-shift leak")
+        save(fig, proxy, "shift", "1st-order TVLA, mean-shift leak")
 
         # 2) first order, shift vs Hamming-distance model
         fig, ax = plt.subplots(figsize=(7, 4.6))
@@ -339,7 +260,7 @@ def plots(out, tag, res, meta):
                 if r is not None:
                     ax.plot(r["dsig"], r["p"], ls=ls, marker="o", ms=3, label="cycle %d, %s" % (c, nm))
         deco(ax, "planted group-mean difference  Delta / sigma", "first-order TVLA, two leak models")
-        save(fig, proxy, "models", "first-order TVLA, leak models")
+        save(fig, proxy, "models", "1st-order TVLA, leak models")
 
         # 3) pitfall
         c = cyc[0]
@@ -350,7 +271,7 @@ def plots(out, tag, res, meta):
                 ax.plot(r["lev"], r["p"], marker="o", ms=3, label=nm)
             deco(ax, "raw scale factor k  (%s per flipped bit)" % UNIT,
                  "cycle %d: the x-axis must be Delta, not a raw scale factor" % c)
-            save(fig, proxy, "pitfall", "first-order TVLA, scale-factor pitfall")
+            save(fig, proxy, "pitfall", "1st-order TVLA, scale-factor pitfall")
 
         # 4) second order, univariate (variance leak)
         fig, axes = plt.subplots(1, len(cyc), figsize=(5 * len(cyc), 4.4), squeeze=False)
@@ -360,7 +281,7 @@ def plots(out, tag, res, meta):
                 continue
             eb(ax, r["vsig"], r, label="simulated")
             deco(ax, "planted variance difference  a^2 / sigma^2", "cycle %d" % c)
-        save(fig, proxy, "2nd_order", "second-order univariate TVLA, variance leak (equal means)")
+        save(fig, proxy, "var", "2nd-order univariate TVLA, variance leak (equal means)")
 
         # 5) spread over m cycles
         fig, axes = plt.subplots(1, len(cyc), figsize=(5 * len(cyc), 4.4), squeeze=False)
@@ -374,7 +295,7 @@ def plots(out, tag, res, meta):
                         color=ln[0].get_color())
             deco(ax, "TOTAL leak over the m cycles  (sum of Delta/sigma)", "starting at cycle %d" % c,
                  ylabel="detection probability (any of the m cycles)")
-        save(fig, proxy, "spread", "first-order TVLA, leak spread over m neighbouring cycles (dashed = theory)")
+        save(fig, proxy, "spread", "1st-order TVLA, leak spread over m cycles (dashed = theory)")
 
         # 6) bivariate
         pairs = meta["pairs"].get(proxy, [])
@@ -389,8 +310,8 @@ def plots(out, tag, res, meta):
                         label="theory")
                 deco(ax, "planted covariance difference / (sigma1 sigma2)",
                      "cycles %d and %d" % pr)
-            save(fig, proxy, "bivariate", "second-order bivariate TVLA, two-cycle leak "
-                                          "(each cycle alone unchanged)")
+            save(fig, proxy, "biv", "2nd-order bivariate TVLA, two-cycle leak "
+                                    "(each cycle alone unchanged)")
 
         if meta["adla"]:
             adla_plot(proxy, cyc)
@@ -413,7 +334,7 @@ def _adla_plot_factory(res, plt, eb, deco, save):
                 if rt is not None:
                     ax.plot(rt[xk], rt["p"], ls="--", lw=1.0, color="gray", label=tname)
                 deco(ax, xl, "cycle %d, %s leak" % (c, "mean-shift" if m == "A" else "variance"))
-        save(fig, proxy, "adla", "ADLA on the same planted leaks (dashed = t-test)")
+        save(fig, proxy, "adla", "ADLA, same planted leaks (dashed = t-test)")
     return adla_plot
 
 
@@ -465,14 +386,15 @@ def main():
     nF, nR = int((lab == 0).sum()), int((lab == 1).sum())
     n = min(nF, nR)
     proxies = [p.strip() for p in a.proxies.split(",") if p.strip() and p.strip() in d.files]
-    tag = os.path.basename(a.npz).replace(".npz", "")
+    run = os.path.basename(a.npz).replace(".npz", "")
+    tag = run_names(run)[0]
     os.makedirs(a.out, exist_ok=True)
     spread = [int(v) for v in a.spread.split(",") if v.strip()]
     pm = str(d["power_model"]) if "power_model" in d.files else "gate-level, glitches included"
 
     log("=" * 78)
     log("SENSITIVITY CALIBRATION (glitch traces)  %s   part: %s"
-        % (tag, {"all": "TVLA + ADLA", "tvla": "TVLA (1st order, 2nd univariate, 2nd bivariate)",
+        % (run, {"all": "TVLA + ADLA", "tvla": "TVLA (1st order, 2nd univariate, 2nd bivariate)",
                  "adla": "ADLA"}[part]))
     log("  power model: %s" % pm)
     log("  traces: %d fixed, %d random; evaluated at all of them (%d per group)" % (nF, nR, n))
@@ -664,7 +586,7 @@ def main():
             log("  trace-wide false alarm (permuted labels, any cycle): first order %d/%d, second order %d/%d"
                 % (fa1, a.nperm, fa2, a.nperm))
 
-    with open(os.path.join(a.out, "%s__sensitivity%s_curves.csv" % (tag, sfx)), "w", newline="") as f:
+    with open(os.path.join(a.out, "%s_sens%s_curves.csv" % (tag, sfx)), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["proxy", "cycle", "test", "model", "traces_per_group",
                     "planted (Delta fJ; a fJ for var and ADLA var; covariance fJ^2 for biv; total fJ for spread)",
@@ -672,7 +594,7 @@ def main():
                     "total Delta/sigma for spread)",
                     "detected", "trials", "p_detect", "ci95_low", "ci95_high", "theory"])
         w.writerows(rows)
-    with open(os.path.join(a.out, "%s__sensitivity%s_summary.csv" % (tag, sfx)), "w", newline="") as f:
+    with open(os.path.join(a.out, "%s_sens%s_summary.csv" % (tag, sfx)), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["proxy", "cycle", "test", "model", "traces_per_group", "sigma_fJ", "mean_energy_fJ",
                     "x95 (Delta/sigma; a^2/sigma^2 for var; a^2/(sigma1 sigma2) for biv; total for spread)",
@@ -684,7 +606,7 @@ def main():
                         "%.2f" % s["mean_act"], "%.5f" % s["x95"], "%.5g" % s["size95"],
                         "%.4f" % s["fpr"], fa1, fa2, a.nperm])
     try:
-        plots(a.out, tag, res, meta)
+        plots(a.out, run, res, meta)
     except ImportError:
         log("[plot] matplotlib not available, plots skipped")
     log("-" * 78)

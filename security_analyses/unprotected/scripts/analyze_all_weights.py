@@ -1,53 +1,6 @@
 #!/usr/bin/env python3
-"""
-analyze_all_weights.py -- cumulative leakage of ALL 25 weights of the
-5x5 systolic array from the random-trace run of tb_qif_systolic.sv.
-
-WHY A BRACKET, NOT ONE NUMBER
------------------------------
-With all 25 weights secret the secret space is 2^200. Every trace has a
-different secret, so an enumerated channel matrix p(o|s) has one sample
-per row and plug-in I(S;O) collapses to H(O) whatever the true leakage
-is. That number is meaningless, so it is never computed here.
-
-What CAN be measured soundly, because the 25 weights are iid by
-construction (independent draws from the testbench PRNG):
-
-  chain rule:    I(W1..W25 ; O) = sum_i I(Wi ; O | W1..W(i-1))
-  independence:  I(Wi ; O | W<i) >= I(Wi ; O)        (Wi indep. of W<i)
-  =>  LOWER BOUND   I(W ; O)  >=  sum_i I(Wi ; O)
-      UPPER BOUND   I(W ; O)  <=  H(O)
-
-for a single observation O (one cycle of one toggle-count proxy), with
-the activations and the other weights marginalised out.
-
-Every quantity is computed on a quantile-binned copy of O. Coarsening
-O can only lose information (data-processing inequality), so all
-numbers are statements about the binned observable and the true
-leakage through the unbinned observable is at least as large. Binning
-is what keeps the estimator usable: with 256 secret values and ~1700
-distinct raw observations the plug-in MI is dominated by estimator
-bias (see qif_estimate.py's header).
-
-BIAS HANDLING
--------------
-Per weight and per cycle, secret labels are permuted n_perm times and
-the MI recomputed. The null MEAN is subtracted (bias-corrected excess),
-and a weight only counts toward the lower bound if its plug-in MI
-exceeds the null 99th percentile at that cycle. Everything else
-contributes 0, which keeps the lower bound conservative.
-
-LIMITS OF THE BRACKET (read before quoting a number)
-----------------------------------------------------
-* Sum-of-marginals can be far below the true joint leakage when many
-  weights contribute redundantly to the same scalar (see --selftest
-  scenario A, where it recovers well under a sixth of the truth).
-* H(O) is a ceiling on any scalar observation, not an estimate of
-  leakage; here O also depends on the marginalised activations.
-* Both ends describe ONE scalar toggle-count sample per cycle, with
-  unknown activations. An attacker who knows the activations, or who
-  measures per-PE power, gets more.
-"""
+"""Bracket the cumulative leakage of all 25 weights of the 5x5 array (tb_qif_systolic.sv traces).
+Method: security_analyses/docs/SCRIPT_NOTES.md."""
 import argparse
 import math
 import sys
@@ -58,9 +11,7 @@ ROWS = COLS = 5
 NW = ROWS * COLS
 
 
-# ----------------------------------------------------------------------
 # information-theoretic helpers (counts in, bits out)
-# ----------------------------------------------------------------------
 def mi_counts(J):
     N = J.sum()
     if N <= 0:
@@ -91,14 +42,10 @@ def quantile_bin(x, n_bins):
     return np.searchsorted(edges, x, side="right")
 
 
-# ----------------------------------------------------------------------
 # core analysis
-# ----------------------------------------------------------------------
 def analyse_proxy(P, W, n_bins=32, n_perm=100, seed=0, secrets_per_weight=256):
-    """
-    P : (N, T) toggle counts for one proxy.  W : (N, 25) int8 weights.
-    Returns dict of arrays indexed [weight, cycle] / [cycle].
-    """
+    """P: (N, T) toggle counts, W: (N, 25) int8 weights.
+    Returns a dict of arrays indexed [weight, cycle] or [cycle]."""
     N, T = P.shape
     rng = np.random.default_rng(seed)
     live = [t for t in range(T) if np.ptp(P[:, t]) > 0]
@@ -182,9 +129,7 @@ def report(name, r, out=sys.stdout):
     return tb
 
 
-# ----------------------------------------------------------------------
 # self-test with analytically known answers
-# ----------------------------------------------------------------------
 def _binom_entropy(n):
     p = np.array([math.comb(n, k) for k in range(n + 1)], dtype=np.float64)
     p /= p.sum()
@@ -228,9 +173,7 @@ def selftest(n=100000, n_bins=32, n_perm=100):
     return ok
 
 
-# ----------------------------------------------------------------------
 # CLI
-# ----------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)

@@ -1,48 +1,6 @@
 #!/usr/bin/env python3
-"""
-calibrate_sensitivity.py -- how small a leak would our TVLA have caught?
-
-A synthetic leak of KNOWN size is planted into the existing traces at one
-clean cycle, and the exact same detection rule as the main analysis is
-run on it many times (bootstrap resamples). The fraction of runs that
-detect it is the detection probability. Plotting it against the leak
-size gives the sensitivity curve; the size where it reaches 95% is the
-minimum reliably detectable leak (Delta95).
-
-The leak size is ALWAYS the injected group-mean difference Delta (in
-toggles), never a raw scale factor: with a fixed secret whose Hamming
-weight equals the random-group mean, a scale factor gives no mean
-difference at all and a flat, misleading curve (shown in the pitfall
-plot).
-
-Leak models (planted at one cycle, added to the raw toggle counts)
-  A  shift  : fixed group + Delta                       (main result)
-  B  hd     : Hamming-distance leak, leak = k * HD(old, new) = k * (bits that
-              flip when a register goes from its old byte to its new byte).
-              Fixed group: always OLD_FIX -> NEW_FIX, which flips 6 bits.
-              Random group: a random old byte -> a random new byte per trace,
-              which flips 4 bits on average.
-              k = Delta / (6 - 4)  -> mean difference exactly Delta
-  V  var    : fixed group + (+a or -a, random sign)     (second order)
-              mean difference 0, variance difference a^2
-  S  spread : a total leak Delta (in sigma) split evenly over m neighbouring
-              cycles c .. c+m-1; each cycle gets Delta/m of its own sigma as a
-              mean shift; detected if ANY of the m cycles passes the rule
-              (exactly what the whole-trace TVLA does); m = 1, 2, 4, 8
-
-Detection rule (identical to tvla.detect / run_tvla_second_order.py)
-  first order : Welch t, fixed vs random; detected if BOTH halves of the
-                (resampled) data give |t| > 4.5 with the same sign
-  second order: each group centred on its own mean and squared, then the
-                same first-order rule
-
-Usage
-  python3 calibrate_sensitivity.py --npz traces/X.npz --out out/sensitivity_outputs/X
-          [--ref traces/unprotected.npz] [--cycles 33,75,135] [--proxies P_tot,P_reg]
-          [--n 1000,2500,5000] [--trials 200] [--levels 25] [--seed 1] [--snr inf]
-          [--spread 1,2,4,8]
-  python3 calibrate_sensitivity.py --self-test
-"""
+"""Smallest leak our TVLA would have caught: plants a leak of known size at a clean cycle
+of existing traces and counts how often the main detection rule finds it."""
 
 import argparse
 import csv
@@ -54,6 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "unprotected", "scripts")))
 import tvla  # noqa: E402
+from plot_names import plot_title, run_names  # noqa: E402
 
 THR = tvla.THRESHOLD
 HW8 = np.array([bin(v).count("1") for v in range(256)], dtype=np.float64)
@@ -77,9 +36,7 @@ def mname(m):
     return MNAME.get(m, "spread m=%s" % m[1:] if m.startswith("S") else m)
 
 
-# ---------------------------------------------------------------------
 # statistics (row-wise, many trials at once; same formula as tvla.welch_t)
-# ---------------------------------------------------------------------
 def welch_rows(A, B):
     """A: (trials, nA), B: (trials, nB) -> t per trial (ddof=1, as tvla.welch_t)."""
     nA, nB = A.shape[1], B.shape[1]
@@ -130,13 +87,10 @@ def theory_first(dsig, n):
     return phi(mu - THR) ** 2 + phi(-mu - THR) ** 2
 
 
-# ---------------------------------------------------------------------
 # data preparation
-# ---------------------------------------------------------------------
 def neutralise(x, lab, order):
-    """Remove any REAL group difference at the planting cycle so the only
-    difference left is the one we inject. First order: equalise the group
-    means. Second order: also equalise the group variances."""
+    """Remove the real group difference at the planting cycle:
+    order 1 equalises the means, order 2 also the variances."""
     x = x.astype(np.float64).copy()
     mu = x.mean()
     sd = x.std(ddof=1)
@@ -151,9 +105,8 @@ def neutralise(x, lab, order):
 
 
 def pick_cycles(P, lab, k=3):
-    """One clean, active cycle in each third of the capture window: real
-    first- and second-order |t| < 2, nonzero spread; the one with median
-    spread among those (a typical, not a best-case, cycle)."""
+    """One clean, active cycle (|t| < 2 at both orders) per third of the window,
+    taking the one with median spread."""
     F, R = P[lab == 0], P[lab == 1]
     t1, _ = tvla.welch_t(F, R)
     t2, _ = tvla.welch_t((F - F.mean(0)) ** 2, (R - R.mean(0)) ** 2)
@@ -170,9 +123,7 @@ def pick_cycles(P, lab, k=3):
     return out
 
 
-# ---------------------------------------------------------------------
 # one sensitivity curve
-# ---------------------------------------------------------------------
 def curve(x, lab, model, n, levels, trials, seed, snr_sigma):
     """x: neutralised column (all traces). levels: injected size in toggles
     (Delta for A/B, a for V). Returns detection counts per level."""
@@ -205,10 +156,8 @@ def curve(x, lab, model, n, levels, trials, seed, snr_sigma):
 
 
 def curve_spread(X, lab, n, totals, trials, seed, snr_sigma, sigs):
-    """Spread model. X: neutralised columns of the m cycles, shape (traces, m).
-    totals: total leak in units of sigma; cycle j gets (total/m)*sigma_j.
-    The SAME resampled traces are used for all m cycles of a trial (a trace
-    is one run of the hardware). Detected if any of the m cycles passes."""
+    """Spread model: total leak (in sigma) split over the m columns of X, same resampled traces for all.
+    Detected if any of the m cycles passes."""
     m = X.shape[1]
     iF, iR = np.flatnonzero(lab == 0), np.flatnonzero(lab == 1)
     hits = np.zeros(len(totals), dtype=int)
@@ -246,9 +195,7 @@ def delta95(levels, p, target=0.95):
     return float(x0 + (target - y0) * (x1 - x0) / (y1 - y0)) if y1 > y0 else float(x1)
 
 
-# ---------------------------------------------------------------------
 # trace-wide false alarm (whole trace, permuted labels)
-# ---------------------------------------------------------------------
 def tracewide_fpr(P, lab, nperm, seed, order):
     rng = np.random.default_rng([seed, 99, order])
     X = P.astype(np.float64)
@@ -265,9 +212,7 @@ def tracewide_fpr(P, lab, nperm, seed, order):
     return fa
 
 
-# ---------------------------------------------------------------------
 # self test
-# ---------------------------------------------------------------------
 def self_test():
     rng = np.random.default_rng(0)
     A, B = rng.normal(0, 1, (3, 400)), rng.normal(0.2, 1.3, (3, 300))
@@ -296,21 +241,20 @@ def self_test():
     print("[SELF-TEST] PASS")
 
 
-# ---------------------------------------------------------------------
 # plots
-# ---------------------------------------------------------------------
-def plots(out, tag, res, meta):
+def plots(out, run, res, meta):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    tag = run_names(run)[0]
     for proxy in meta["proxies"]:
         cyc = meta["cycles"][proxy]
         nmax = max(meta["n"])
-        # 1) main: shift model, every n, one panel per cycle, with theory
+        # 1) main: shift model at the largest n, one panel per cycle, with theory
         fig, axes = plt.subplots(1, len(cyc), figsize=(5 * len(cyc), 4.2), squeeze=False)
         for ax, c in zip(axes[0], cyc):
-            for n in meta["n"]:
+            for n in (nmax,):
                 r = res[(proxy, c, "A", n)]
                 ln = ax.errorbar(r["dsig"], r["p"], yerr=[r["p"] - r["lo"], r["hi"] - r["p"]],
                                  marker="o", ms=3, lw=1.2, capsize=2, label="n=%d / group" % n)
@@ -323,9 +267,9 @@ def plots(out, tag, res, meta):
             ax.set_ylim(-0.03, 1.03)
             ax.grid(alpha=0.3)
             ax.legend(fontsize=8)
-        fig.suptitle("%s  %s: first-order sensitivity, mean-shift leak (dashed = theory)" % (tag, proxy))
+        fig.suptitle(plot_title(run, "%s sensitivity: 1st-order TVLA, mean-shift leak (dashed = theory)" % proxy))
         fig.tight_layout()
-        fig.savefig(os.path.join(out, "%s__%s__sensitivity_shift.png" % (tag, proxy)), dpi=150)
+        fig.savefig(os.path.join(out, "%s_sens_%s_shift.png" % (tag, proxy[2:])), dpi=150)
         plt.close(fig)
 
         # 2) model A vs model B at the largest n, all cycles
@@ -338,11 +282,11 @@ def plots(out, tag, res, meta):
         ax.axhline(0.95, color="k", lw=0.6, ls=":")
         ax.set_xlabel("injected group-mean difference  Delta / sigma")
         ax.set_ylabel("detection probability")
-        ax.set_title("%s %s: leak models, n=%d / group" % (tag, proxy, nmax))
+        ax.set_title(plot_title(run, "%s sensitivity: 1st-order TVLA, leak models, n=%d / group" % (proxy, nmax)))
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)
         fig.tight_layout()
-        fig.savefig(os.path.join(out, "%s__%s__sensitivity_models.png" % (tag, proxy)), dpi=150)
+        fig.savefig(os.path.join(out, "%s_sens_%s_models.png" % (tag, proxy[2:])), dpi=150)
         plt.close(fig)
 
         # 3) pitfall: raw scale factor, fixed group flipping 4 bits vs 6 bits
@@ -354,17 +298,17 @@ def plots(out, tag, res, meta):
         ax.axhline(0.95, color="k", lw=0.6, ls=":")
         ax.set_xlabel("raw scale factor k  (toggles per flipped bit)")
         ax.set_ylabel("detection probability")
-        ax.set_title("%s cycle %d: x-axis must be Delta, not raw k" % (proxy, c))
+        ax.set_title(plot_title(run, "%s sensitivity: cycle %d, x-axis must be Delta, not raw k" % (proxy, c)))
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)
         fig.tight_layout()
-        fig.savefig(os.path.join(out, "%s__%s__sensitivity_pitfall.png" % (tag, proxy)), dpi=150)
+        fig.savefig(os.path.join(out, "%s_sens_%s_pitfall.png" % (tag, proxy[2:])), dpi=150)
         plt.close(fig)
 
         # 4) second order: variance leak
         fig, axes = plt.subplots(1, len(cyc), figsize=(5 * len(cyc), 4.2), squeeze=False)
         for ax, c in zip(axes[0], cyc):
-            for n in meta["n"]:
+            for n in (nmax,):
                 r = res[(proxy, c, "V", n)]
                 ax.errorbar(r["vsig"], r["p"], yerr=[r["p"] - r["lo"], r["hi"] - r["p"]],
                             marker="o", ms=3, lw=1.2, capsize=2, label="n=%d / group" % n)
@@ -376,9 +320,9 @@ def plots(out, tag, res, meta):
             ax.set_ylim(-0.03, 1.03)
             ax.grid(alpha=0.3)
             ax.legend(fontsize=8)
-        fig.suptitle("%s  %s: second-order sensitivity, variance leak (equal means)" % (tag, proxy))
+        fig.suptitle(plot_title(run, "%s sensitivity: 2nd-order univariate TVLA, variance leak (equal means)" % proxy))
         fig.tight_layout()
-        fig.savefig(os.path.join(out, "%s__%s__sensitivity_2nd_order.png" % (tag, proxy)), dpi=150)
+        fig.savefig(os.path.join(out, "%s_sens_%s_var.png" % (tag, proxy[2:])), dpi=150)
         plt.close(fig)
 
         # 5) spread: total leak over m neighbouring cycles, largest n
@@ -402,9 +346,9 @@ def plots(out, tag, res, meta):
             ax.set_ylim(-0.03, 1.03)
             ax.grid(alpha=0.3)
             ax.legend(fontsize=8)
-        fig.suptitle("%s  %s: leak spread thinly over m neighbouring cycles (dashed = theory)" % (tag, proxy))
+        fig.suptitle(plot_title(run, "%s sensitivity: 1st-order TVLA, leak spread over m cycles (dashed = theory)" % proxy))
         fig.tight_layout()
-        fig.savefig(os.path.join(out, "%s__%s__sensitivity_spread.png" % (tag, proxy)), dpi=150)
+        fig.savefig(os.path.join(out, "%s_sens_%s_spread.png" % (tag, proxy[2:])), dpi=150)
         plt.close(fig)
 
 
@@ -440,12 +384,13 @@ def main():
     ns = [int(v) for v in a.n.split(",")] if a.n else sorted({1000, 2500, ngrp})
     ns = [n for n in ns if 8 <= n <= ngrp]
     proxies = [p.strip() for p in a.proxies.split(",") if p.strip()]
-    tag = os.path.basename(a.npz).replace(".npz", "")
+    run = os.path.basename(a.npz).replace(".npz", "")
+    tag = run_names(run)[0]
     os.makedirs(a.out, exist_ok=True)
     ref = np.load(a.ref, allow_pickle=True) if a.ref and os.path.exists(a.ref) else None
 
     print("=" * 78)
-    print("SENSITIVITY CALIBRATION  %s" % tag)
+    print("SENSITIVITY CALIBRATION  %s" % run)
     print("  traces: %d fixed, %d random; threshold |t| > %.1f with half-split confirmation" % (nF, nR, THR))
     print("  n per group: %s; trials per point: %d; seed %d; extra noise SNR: %s"
           % (ns, a.trials, a.seed, a.snr))
@@ -590,13 +535,13 @@ def main():
                   % (max(ns), du[cu] / worst, du[cu] / best))
             meta.setdefault("ref", {})[proxy] = (float(du[cu]), cu)
 
-    with open(os.path.join(a.out, "%s__sensitivity_curves.csv" % tag), "w", newline="") as f:
+    with open(os.path.join(a.out, "%s_sens_curves.csv" % tag), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["proxy", "cycle", "model", "n_per_group", "injected_toggles",
                     "x_axis (Delta/sigma; a^2/sigma^2 for var; total Delta/sigma for spread)",
                     "detected", "trials", "p_detect", "ci95_low", "ci95_high", "theory (shift, spread)"])
         w.writerows(rows)
-    with open(os.path.join(a.out, "%s__sensitivity_summary.csv" % tag), "w", newline="") as f:
+    with open(os.path.join(a.out, "%s_sens_summary.csv" % tag), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["proxy", "cycle", "model", "n_per_group", "sigma_toggles", "mean_activity",
                     "x95 (Delta/sigma; a^2/sigma^2 for var; total Delta/sigma for spread)",
@@ -607,7 +552,7 @@ def main():
             w.writerow([s["proxy"], s["cycle"], mname(s["model"]), s["n"],
                         "%.4f" % s["sigma"], "%.2f" % s["mean_act"], "%.5f" % s["x95"], "%.4f" % s["tog95"],
                         "%.4f" % s["fpr"], fa1, fa2, a.nperm])
-    plots(a.out, tag, res, meta)
+    plots(a.out, run, res, meta)
     print("-" * 78)
     print("written to %s" % a.out)
     print("=" * 78)

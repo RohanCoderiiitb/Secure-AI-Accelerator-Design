@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
-"""
-run_adla.py -- driver: .npz power traces -> Anderson-Darling leakage report.
-
-Consumes exactly the same .npz files run_tvla.py does. No re-simulation.
-
-    python3 run_adla.py --npz ../traces/pe_act.npz --compare --profile \
-                        --plot ../out/pe_act --csv ../out/adla_summary.csv
-
-Run the null dataset through it first, same discipline as TVLA:
-
-    python3 run_adla.py --npz ../traces/pe_null.npz --null
-"""
+"""Driver: .npz power traces -> Anderson-Darling leakage report.
+Example: run_adla.py --npz ../traces/pe_act.npz --compare --profile --plot ../out/pe_act"""
 
 import argparse
 import csv
@@ -20,6 +10,7 @@ import numpy as np
 
 import adla
 import tvla
+from plot_names import plot_title
 
 PROXIES = ("P_reg", "P_comb", "P_tot")
 DEFAULT_SNRS = [np.inf, 100.0, 10.0, 1.0, 0.1]
@@ -39,7 +30,7 @@ def load(npz_path):
     return d, meta
 
 
-def do_plots(outprefix, ad_by, t_by, ttd_by, thr_t):
+def do_plots(outprefix, ad_by, t_by, ttd_by, thr_t, npz=""):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -67,7 +58,8 @@ def do_plots(outprefix, ad_by, t_by, ttd_by, thr_t):
         ax.legend(fontsize=7, loc="upper right")
         ax.grid(alpha=0.3)
     np.atleast_1d(axes)[-1].set_xlabel("clock cycle within capture window")
-    fig.suptitle("Anderson-Darling statistic, fixed vs random")
+    fig.suptitle(plot_title(npz, "ADLA, Anderson-Darling statistic",
+                            "Anderson-Darling statistic, fixed vs random"))
     fig.tight_layout()
     fig.savefig(outprefix + "_adla.png", dpi=140)
     plt.close(fig)
@@ -248,7 +240,7 @@ def main():
 
     if args.plot:
         do_plots(args.plot, ad_by, t_by, ttd_by,
-                 tvla.threshold_for(T))
+                 tvla.threshold_for(T), args.npz)
 
     if args.csv:
         new = not os.path.exists(args.csv)

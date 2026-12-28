@@ -1,15 +1,6 @@
 #!/usr/bin/env python3
-"""
-gen_dump.py -- write dump_scopes.vh for the GLS testbench.
-
-One  $dumpvars(1, <instance>);  line for the top and for every instance of a
-module DEFINED IN THE NETLIST (kept hierarchy blocks). Depth 1 = the nets of
-that module only, so the dump never enters a standard cell (cell models have
-internal nets -- notifier, delayed clock/data -- that would add fake toggles).
-A flat netlist (e.g. after OpenROAD) gives a single line for the top.
-
-Usage: gen_dump.py <netlist.v> <top module> <tb scope, e.g. tb.u_top> <out.vh>
-"""
+"""Write dump_scopes.vh: one $dumpvars(1, <instance>) per netlist module, never inside a standard cell.
+Usage: gen_dump.py <netlist.v> <top> <tb path to top> <out.vh>"""
 import re
 import sys
 

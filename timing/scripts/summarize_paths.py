@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
-"""Turn hier_paths_<corner>.tsv (from hier_paths.tcl) into a markdown table.
-
-Usage: summarize_paths.py <tsv> <title>
-Block = the hierarchical instance that owns the start/end register (top-level
-glue and ports are shown as 'top'). Generate indices are kept, so the table
-says which PE / column / requantizer the path is in.
-"""
+"""Turn hier_paths_<corner>.tsv into a markdown table of worst paths per block.
+Usage: summarize_paths.py <tsv> <title>"""
 import csv
 import re
 import sys
 
 
 def block(pin):
-    """'u_array/g_row[1].g_col[2].pe_inst/psum_out_reg[3]/CK' -> (block, register).
-    Registers are named after the RTL signal they drive (synth.tcl rename -wire);
-    a bare name is a top-level port."""
+    """'u_array/.../psum_out_reg[3]/CK' -> (block, register).
+    A bare name is a top-level port."""
     parts = pin.split("/")
     if len(parts) == 1:
         return "top (port)", pin

@@ -1,23 +1,6 @@
 #!/usr/bin/env python3
-"""
-qif_validate.py -- analytic gate for the QIF measures.
-
-QIF is easy to implement plausibly and wrongly. Every function in
-qif_measures.py is checked here against a channel whose answer is known
-in closed form. Run this BEFORE any RTL touches the pipeline, and re-run
-it after any edit to qif_measures.py.
-
-    python3 qif_validate.py
-
-The headline check is the Hamming-weight channel. For a uniform 8-bit
-secret, HW(S) is Binomial(8, 1/2), and
-
-    H(HW) = -sum_k C(8,k)/256 * log2( C(8,k)/256 ) = 2.544213... bits
-
-Since HW is a deterministic function of S, I(S;HW) = H(HW) exactly. If
-this returns anything but 2.5442, nothing downstream is trustworthy and
-there is no point running a single simulation.
-"""
+"""Check every function of qif_measures.py against channels with closed-form answers.
+Run before any QIF analysis."""
 
 import math
 import sys
@@ -40,9 +23,7 @@ def _det_channel(fvals, n_out=None):
     return C
 
 
-# ---------------------------------------------------------------------
 # Reference channels
-# ---------------------------------------------------------------------
 def case_identity(n=256):
     """O = S. Everything leaks: MI = L_min = log2 n."""
     C = np.eye(n)
@@ -60,12 +41,7 @@ def case_constant(n=256):
 
 
 def case_hamming_weight(width=8):
-    """
-    O = HW(S) for uniform width-bit S.
-
-    Deterministic, so MI = H(O) = H(Binomial(width, 1/2)).
-    For width=8 this is 2.5442127... bits.
-    """
+    """O = HW(S), uniform width-bit S: MI = H(Binomial(width, 1/2)), 2.5442 bits at width 8."""
     n = 1 << width
     hw = np.array([bin(s).count("1") for s in range(n)])
     C = _det_channel(hw, n_out=width + 1)
@@ -90,10 +66,7 @@ def case_bsc(p=0.11):
 
 
 def case_lsb_drop(width=8, drop=3):
-    """
-    O = S >> drop. Deterministic many-to-one.
-    MI = L_min = width - drop bits exactly.
-    """
+    """O = S >> drop: MI = L_min = width - drop bits exactly."""
     n = 1 << width
     f = np.arange(n) >> drop
     C = _det_channel(f)
@@ -102,18 +75,10 @@ def case_lsb_drop(width=8, drop=3):
             {"MI": exp, "L_min": exp})
 
 
-# ---------------------------------------------------------------------
 # g-leakage checks
-# ---------------------------------------------------------------------
 def check_gain_functions():
-    """
-    Two properties that must hold by construction:
-
-      1. gain_identity reproduces min-entropy leakage exactly.
-      2. gain_tolerance with eps large enough to cover the whole space
-         gives zero leakage -- if every guess is already correct, an
-         observation cannot help.
-    """
+    """gain_identity must reproduce min-entropy leakage, and gain_tolerance
+    with eps covering the whole space must give zero leakage."""
     rows = []
     vals = np.arange(-128, 128)
     n = vals.size
@@ -135,15 +100,7 @@ def check_gain_functions():
 
 
 def check_specific_information():
-    """
-    Five checks on qm.specific_information() / qm.mean_specific_information(),
-    matching the SI requirements: no-leakage gives SI=0 everywhere, a
-    perfectly revealing channel gives SI=log2|S| everywhere, the
-    prior-weighted mean of SI equals MI, pointwise terms may be negative
-    while SI itself stays non-negative, and a prior degenerate onto one
-    secret trivially zeroes that secret's SI (a prior artifact, not
-    evidence of zero physical leakage).
-    """
+    """Five checks of specific_information() and mean_specific_information()."""
     rows = []
 
     # TEST 1 -- no leakage: P(O|W=w) = P(O) for every w => SI(w) = 0 for all w.
@@ -170,10 +127,7 @@ def check_specific_information():
     ok3 = abs(mean_si - mi) < 1e-9
     rows.append(("SI mean == MI (random 64x20 channel)", mean_si, mi, ok3))
 
-    # TEST 4 -- pointwise information may be negative; SI(w) itself must not
-    # be. A row flatter than the marginal (e.g. near-uniform) necessarily
-    # produces negative log2(C[w,o]/P(o)) terms for the observations it
-    # under-weights relative to the marginal.
+    # TEST 4: pointwise information may be negative, SI(w) itself must not be
     Csk = np.array([
         [0.90, 0.05, 0.05],
         [0.05, 0.90, 0.05],
@@ -190,12 +144,8 @@ def check_specific_information():
     rows.append(("SI(w) stays non-negative despite negative pointwise terms",
                 float(np.min(si4)), 0.0, all_nonneg))
 
-    # TEST 5 -- fixed-secret degeneracy: if P(O) is built with a prior
-    # concentrated on one secret w0, P(O) collapses to P(O|w0) and
-    # SI(w0) = 0. Documented as an artifact of a degenerate prior, NOT as
-    # evidence that w0 has no physical leakage -- P(O) must be built from
-    # the complete secret space (see marginal_observation()) for SI to be
-    # meaningful, which run_qif.py always does.
+    # TEST 5: a prior concentrated on one secret w0 gives SI(w0) = 0;
+    # an artifact of the degenerate prior, not evidence of no leakage
     rng2 = np.random.default_rng(11)
     Cd = qm.normalise_channel(rng2.random((8, 12)) + 0.01)
     w0 = 3
@@ -210,18 +160,8 @@ def check_specific_information():
 
 
 def check_bayes_success():
-    """
-    Two checks on qm.bayes_success():
-
-      1. Prior-weighted mean of succ(w) equals posterior_vulnerability(C, pi)
-         exactly, on a generic random channel -- the identity the function's
-         docstring claims (a tied group's mass splits evenly and sums back
-         to max_s J[s,o]).
-      2. On the closed-form Hamming-weight channel, succ(w) = 1/C(8, HW(w))
-         for every secret w: HW(w) has C(8,HW(w)) secrets tied on the same
-         observation and equal prior mass, and the true secret's channel row
-         is a point mass on that observation.
-    """
+    """bayes_success() must average to posterior_vulnerability(),
+    and equal 1/C(8, HW(w)) on the Hamming-weight channel."""
     rows = []
 
     rng = np.random.default_rng(13)
@@ -249,14 +189,8 @@ def check_bayes_success():
 
 
 def check_gaussian_mixture_si():
-    """
-    qe.gaussian_mixture_si() must average, under the prior, to
-    qe.gaussian_mixture_mi() -- both integrate the identical mixture
-    components, so this is the noisy-channel analogue of the SI/MI
-    consistency check above. Exercised at several SNRs on a small
-    synthetic multi-trace-per-secret dataset, matching the shape of a real
-    capture (many traces per secret at one cycle).
-    """
+    """The prior-weighted mean of gaussian_mixture_si() must equal gaussian_mixture_mi()
+    at several SNRs."""
     rows = []
     rng = np.random.default_rng(5)
     n_s, per = 12, 30
@@ -277,11 +211,8 @@ def check_gaussian_mixture_si():
 
 
 def check_invariants():
-    """
-    Structural properties that must hold for any channel:
-      MI <= H(S),  L_min <= log2|S|,  MI <= L_min is NOT generally true,
-      H(S|O) = H(S) - MI,  H_inf(S|O) = log2|S| - L_min.
-    """
+    """Structural properties of any channel: MI <= H(S), L_min <= log2|S|,
+    H(S|O) = H(S) - MI."""
     rng = np.random.default_rng(7)
     n = 64
     C = qm.normalise_channel(rng.random((n, 25)) + 0.01)
@@ -299,9 +230,7 @@ def check_invariants():
     ]
 
 
-# ---------------------------------------------------------------------
 # Runner
-# ---------------------------------------------------------------------
 def main():
     print("=" * 74)
     print("QIF ANALYTIC VALIDATION")

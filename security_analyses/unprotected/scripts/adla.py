@@ -1,69 +1,13 @@
 #!/usr/bin/env python3
-"""
-adla.py -- Anderson-Darling Leakage Assessment.
-
-Drop-in distributional alternative to Welch's t-test, operating on the
-SAME fixed-vs-random dataset that tvla.py consumes. No re-simulation is
-needed: ADLA is a different statistic on the same two populations.
-
-WHY BOTHER, GIVEN TVLA ALREADY FIRES
-------------------------------------
-Welch's t compares MEANS. Two populations can have identical means and
-still be trivially distinguishable if they differ in variance, skew, or
-tail behaviour. That is precisely the regime a first-order masked design
-lands in: masking equalises the first moment by construction, so TVLA
-goes quiet while the distributions remain different.
-
-Anderson-Darling compares the full empirical CDFs, weighted to be
-sensitive in the tails:
-
-    A^2 = n * integral [ (F_A(x) - F_B(x))^2 / (F(x)(1-F(x))) ] dF(x)
-
-so it detects variance, bimodality and tail differences that a mean-based
-test cannot see. On UNPROTECTED hardware both tests will scream, and ADLA
-adds little; its value is (a) establishing the baseline correspondence now
-so the masked comparison later is apples-to-apples, and (b) flagging
-cycles where leakage is distributional rather than mean-shifted.
-
-TIES ARE NOT A DETAIL HERE
---------------------------
-Toggle counts are small integers. A capture window typically yields only
-20-60 distinct values per cycle, so the pooled sample is dominated by
-ties. The textbook Anderson-Darling formula assumes continuous data and
-gives wrong values under ties. This module implements the Scholz &
-Stephens (1987) midrank-corrected k-sample statistic, which handles ties
-properly:
-
-    A^2_akN = (N-1)/N * sum_i (1/n_i) * sum_j (l_j/N)
-              * (N*M_ij - n_i*B_j)^2 / (B_j*(N-B_j) - N*l_j/4)
-
-with midrank definitions B_j = (count below z_j) + l_j/2 and likewise
-M_ij. Verified to <1e-13 against scipy.stats.anderson_ksamp(midrank=True)
-across tied, untied, and unbalanced samples.
-
-scipy is NOT used directly because it raises ValueError when the pooled
-sample has a single distinct value -- which is exactly what a correct
-noiseless RTL null dataset produces. That case is handled here as A^2 = 0.
-
-THRESHOLDS
-----------
-There is no ADLA equivalent of the universal |t| > 4.5. The standardised
-statistic's null distribution is not normal, and published critical value
-tables stop around alpha = 0.001 -- far short of TVLA's 1e-5. Extrapolating
-them is not defensible. This module therefore derives the threshold by
-LABEL PERMUTATION on the actual data, which sidesteps both the tabulation
-gap and the discreteness problem. Check the convention in your reference
-[2] before quoting a fixed critical value in the paper.
-"""
+"""Anderson-Darling leakage assessment on the fixed-vs-random datasets of tvla.py.
+Tie-corrected statistic, permutation threshold; see security_analyses/docs/SCRIPT_NOTES.md."""
 
 import numpy as np
 
 DEFAULT_ALPHA = 1e-5
 
 
-# ---------------------------------------------------------------------
 # Core statistic
-# ---------------------------------------------------------------------
 def _ad_raw_1d(a, b):
     """Scholz-Stephens midrank-corrected raw A^2_akN for two samples."""
     nA, nB = a.size, b.size
@@ -121,17 +65,8 @@ def ad_sigma(nA, nB):
 
 
 def ad_statistic(A, B, normalize=True):
-    """
-    Per-time-sample Anderson-Darling statistic between two populations.
-
-    A : (nA, T) fixed group
-    B : (nB, T) random group
-
-    Returns length-T array. With normalize=True the Scholz-Stephens
-    standardised form is returned (null mean 0, null sd 1), which is the
-    version to compare across DUTs with different trace counts. The raw
-    A^2 is returned otherwise.
-    """
+    """Per-sample Anderson-Darling statistic between A (nA, T) fixed and B (nB, T) random.
+    normalize=True returns the Scholz-Stephens standardised form."""
     A = np.asarray(A, dtype=np.float64)
     B = np.asarray(B, dtype=np.float64)
     if A.ndim == 1:
@@ -152,25 +87,11 @@ def ad_statistic(A, B, normalize=True):
     return (raw - 1.0) / sig
 
 
-# ---------------------------------------------------------------------
 # Permutation threshold
-# ---------------------------------------------------------------------
 def permutation_threshold(P, labels, alpha=DEFAULT_ALPHA, n_perm=500,
                           seed=0, normalize=True, max_stat=True):
-    """
-    Empirical critical value from label permutation.
-
-    Permuting the group labels destroys any real fixed/random structure
-    while preserving the marginal distribution of the traces exactly, so
-    the resulting statistics are draws from the true null for THIS data --
-    including its discreteness, which no published table accounts for.
-
-    With max_stat=True the null is built on max_t |A^2(t)|, which controls
-    the family-wise error rate across the whole capture window. That is
-    the honest comparison for a "does this DUT leak anywhere" claim.
-
-    Returns (threshold, null_maxima).
-    """
+    """Critical value from label permutations of this dataset; returns (threshold, null_maxima).
+    max_stat=True controls the false-alarm rate over the whole trace."""
     rng = np.random.default_rng(seed)
     lab = labels.copy()
     maxima = np.empty(n_perm, dtype=np.float64)
@@ -192,15 +113,10 @@ def permutation_threshold(P, labels, alpha=DEFAULT_ALPHA, n_perm=500,
     return float(thr), maxima
 
 
-# ---------------------------------------------------------------------
 # Detection
-# ---------------------------------------------------------------------
 def detect(P, labels, thr=None, alpha=DEFAULT_ALPHA, n_perm=500, seed=0,
            half_split=True, normalize=True):
-    """
-    Run ADLA and return a result dict shaped like tvla.detect() so the two
-    can be reported side by side.
-    """
+    """Run ADLA; returns a result dict shaped like tvla.detect()."""
     F = P[labels == 0]
     R = P[labels == 1]
     s = ad_statistic(F, R, normalize=normalize)
@@ -216,9 +132,8 @@ def detect(P, labels, thr=None, alpha=DEFAULT_ALPHA, n_perm=500, seed=0,
 
     if half_split and F.shape[0] >= 8 and R.shape[0] >= 8:
         fh, rh = F.shape[0] // 2, R.shape[0] // 2
-        # The null distribution of max A^2 depends on the sample size and on
-        # the tie structure, so a critical value derived at n cannot be
-        # reused at n/2. Recompute it on each half, at the same alpha.
+        # the null of max A^2 depends on sample size and ties,
+        # so each half gets its own critical value at the same alpha
         h1 = np.vstack([F[:fh], R[:rh]])
         l1 = np.concatenate([np.zeros(fh, np.int8), np.ones(rh, np.int8)])
         h2 = np.vstack([F[fh:], R[rh:]])
@@ -235,9 +150,8 @@ def detect(P, labels, thr=None, alpha=DEFAULT_ALPHA, n_perm=500, seed=0,
     else:
         confirmed = leaking.copy()
 
-    # A correct noiseless RTL null gives one distinct pooled value per
-    # sample, hence A^2 = 0 everywhere. Flag it rather than calling it a
-    # pass by accident.
+    # a noiseless RTL null has one distinct value per sample, so A^2 = 0:
+    # flag it as degenerate instead of an accidental pass
     degenerate = bool(np.all(P.var(axis=0, ddof=1) == 0))
 
     return {
@@ -268,18 +182,11 @@ def null_check(P, labels, alpha=DEFAULT_ALPHA, n_perm=500, seed=0,
     return res
 
 
-# ---------------------------------------------------------------------
 # Traces to detection
-# ---------------------------------------------------------------------
 def ttd(P, labels, snr=None, alpha=DEFAULT_ALPHA, n_grid=None, repeats=15,
         quantile=0.5, seed=0, n_perm=200, add_noise=None):
-    """
-    ADLA traces-to-detection, structured exactly like tvla.ttd so the two
-    curves are directly comparable.
-
-    The permutation threshold is recomputed at each subset size, because a
-    critical value derived at n=1000 does not apply at n=50.
-    """
+    """ADLA traces to detection, structured like tvla.ttd.
+    The permutation threshold is recomputed at each subset size."""
     rng = np.random.default_rng(seed)
     nmax = min(int((labels == 0).sum()), int((labels == 1).sum()))
     if n_grid is None:
@@ -313,9 +220,7 @@ def ttd(P, labels, snr=None, alpha=DEFAULT_ALPHA, n_grid=None, repeats=15,
     return found, curve
 
 
-# ---------------------------------------------------------------------
 # Reporting
-# ---------------------------------------------------------------------
 def format_report(name, res):
     return ("  %-8s max A2 = %9.2f at cycle %-3d  "
             "(%d/%d samples > %.2f, %d confirmed by half-split)"
@@ -325,13 +230,8 @@ def format_report(name, res):
 
 
 def compare_with_tvla(ad_res, t_res, thr_t=4.5):
-    """
-    Cycle-by-cycle agreement between ADLA and TVLA.
-
-    The interesting cell is ADLA-only: a cycle where the distributions
-    differ but the means do not. On unprotected hardware that cell is
-    usually near-empty; once masking is applied it is the whole result.
-    """
+    """Cycle-by-cycle agreement between ADLA and TVLA.
+    ADLA-only cycles differ in distribution but not in mean."""
     a = ad_res["stat"] > ad_res["threshold"]
     t = np.abs(t_res["t"]) > thr_t
     return {

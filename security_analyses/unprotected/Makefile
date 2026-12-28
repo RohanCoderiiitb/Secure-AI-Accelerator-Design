@@ -1,63 +1,5 @@
-# =====================================================================
-# Side-channel leakage assessment -- unprotected baseline
-# =====================================================================
-# Run every target from this directory (security_analyses/unprotected).
-#
-# Layout this Makefile expects:
-#   ../../source/*.sv        RTL
-#   ./sca_capture.vh         shared capture header (this directory)
-#   ./qif_schedule.vh        QIF enumeration header (this directory)
-#   ./tb/*.sv                testbenches
-#   ./scripts/*.py           analysis
-#   ./build ./traces ./out   generated
-#
-# ---------------------------------------------------------------------
-# FIRST ORDER TVLA          make null DUT=pe   then   make tvla DUT=pe
-# ADLA                      make adla DUT=pe          (reuses the dataset)
-# SECOND ORDER TVLA         make tvla2 DUT=pe         (reuses the dataset)
-# QIF                       make qif QDUT=pe          (needs its own capture)
-# QIF, 5x5 CENTRE PE        make qif_centre SECRET=wt (sampled; wt | act | psum)
-# SPECIFIC INFORMATION (SI) make si  QDUT=mult SECRET=wt   (reuses qif's capture,
-#                                                            outputs go to
-#                                                            out/specific_inf_outputs)
-#
-# Everything at once, one DUT:   make allorders DUT=pe
-# Everything, every DUT:         make all
-# ---------------------------------------------------------------------
-#
-# Knobs
-#   N=2000        traces (split 50/50)
-#   SEED=1
-#   TARGET=act    act | wt | both | row0  -- which operand carries the contrast
-#   ROWS= COLS=   systolic array geometry (DUT=array)
-#   ACT_MODE=1    0=PASS 1=RELU 2=RELU_CLIP 3=LEAKY_RELU (DUT=act)
-#   WIN_LEN=8     pooling window (DUT=maxpool)
-#   PERM=500      label permutations for the ADLA threshold
-#   REPEATS=20    subsets per point in a TTD sweep
-#
-# QIF knobs
-#   SECRET=wt     wt | act | mode | m0 | len   -- which secret category
-#   QIF_CTX=256   enumerated contexts (array, mac ACC_STEPS=2)
-#   ACC_STEPS=1   MAC: 1 = exhaustive single step, 2 = accumulate on context
-#   ACC_STEP=1    requantize/psum sweep stride; 1 = true exhaustive
-#   RESUME= QLIMIT=   checkpoint a long enumeration into chunks
-#
-# Centre-PE QIF knobs (5x5 array, sampled, equal-frequency binning)
-#   SECRET=wt     wt | act | psum -- which centre-PE input is the raw
-#                 secret (psum = partial sum ENTERING the centre PE); the
-#                 other inputs and all other PEs are random plaintext
-#   QBINS=32      equal-frequency bins B (32 or 64)
-#   QTPB=100      target traces per bin per secret class (rule: 100-200)
-#   QN=           traces for wt/act; default 256 x QBINS x QTPB (819,200 at B=32)
-#   QREP=16       psum only: traces per secret value. psum walks all 61,406
-#                 reachable values, so N = 61,406 x QREP (982,496 at 16)
-#   QCAP=8        capture window, cycles from the first activation injection
-#
-# SI (Specific Information) knobs
-#   SI_SNRS=      space-separated SNRs, e.g. SI_SNRS="100 10 1 0.1" --
-#                 per-secret SI under Gaussian noise, by quadrature (no
-#                 sampling). Omit for the noiseless SI report only.
-# =====================================================================
+# Side-channel assessment of the unprotected baseline; run from this directory.
+# Targets and knobs are described in README.md.
 
 IVERILOG ?= iverilog
 VVP      ?= vvp
@@ -70,6 +12,8 @@ BUILD    := build
 TR       := traces
 OUT      := out
 SCRIPTS  := scripts
+# second-order TVLA script, relative to scripts/
+SCRIPTS2 := ../../protected/scripts
 
 # Headers live in THIS directory, not in tb/, so '.' must be on the
 # include path as well.
@@ -129,9 +73,7 @@ SRC_LOADCTRL:= $(RTL)/sram_2p.$(RTL_EXT) $(RTL)/global_buffer.$(RTL_EXT) \
 			   $(RTL)/scratchpad.$(RTL_EXT) $(RTL)/address_generator.$(RTL_EXT) \
                $(RTL)/load_controller.$(RTL_EXT)
 
-# =====================================================================
 # TVLA / ADLA / second-order DUT selection
-# =====================================================================
 DUT    ?= pe
 PARAMS :=
 VVP_EXTRA :=
@@ -241,9 +183,7 @@ check:
 build: dirs
 	$(IVERILOG) $(IVFLAGS) $(PARAMS) -o $(VVPF) $(SRCS) $(TBF)
 
-# ---------------------------------------------------------------------
 # First-order TVLA. Null test first, always.
-# ---------------------------------------------------------------------
 null: build
 	$(VVP) $(VVPF) +NTRACES=$(N) +SEED=$(SEED) +MODE=null \
 	       +TVLA_TARGET=$(TARGET) $(VVP_EXTRA) +TAG=$(SUF)_null
@@ -262,9 +202,7 @@ tvla: build
 	       --plot ../$(OUT_T1)/$(SUF)_$(TARGET) \
 	       --csv ../$(OUT_T1)/summary.csv
 
-# ---------------------------------------------------------------------
 # ADLA. Reuses the TVLA dataset -- no re-simulation.
-# ---------------------------------------------------------------------
 adla_null:
 	cd $(SCRIPTS) && $(PY) run_adla.py --npz ../$(TR)/$(SUF)_null.npz \
 	       --null --perm $(PERM)
@@ -275,28 +213,24 @@ adla:
 	       --plot ../$(OUT_AD)/$(SUF)_$(TARGET) \
 	       --csv ../$(OUT_AD)/adla_summary.csv
 
-# ---------------------------------------------------------------------
-# Second-order TVLA. Also reuses the TVLA dataset. Univariate by default:
-# with a parallel masked datapath both shares land in the same time
-# sample, so (P_i - mu_i)^2 is the right transform. tvla2_biv is for
-# serialised masking or shuffling, where the shares separate in time.
-# ---------------------------------------------------------------------
+# Second-order TVLA on the TVLA dataset, univariate by default.
+# tvla2_biv is for shares that separate in time (serialised masking, shuffling).
 tvla2_selftest:
-	cd $(SCRIPTS) && $(PY) run_tvla_second_order.py --self-test
+	cd $(SCRIPTS) && $(PY) $(SCRIPTS2)/run_tvla_second_order.py --self-test
 
 tvla2_null:
-	cd $(SCRIPTS) && $(PY) run_tvla_second_order.py \
+	cd $(SCRIPTS) && $(PY) $(SCRIPTS2)/run_tvla_second_order.py \
 	       --npz ../$(TR)/$(SUF)_null.npz --null
 
 tvla2:
-	cd $(SCRIPTS) && $(PY) run_tvla_second_order.py \
+	cd $(SCRIPTS) && $(PY) $(SCRIPTS2)/run_tvla_second_order.py \
 	       --npz ../$(TR)/$(SUF)_$(TARGET).npz --compare --profile \
 	       --ttd --repeats $(REPEATS) \
 	       --plot ../$(OUT_T2)/$(SUF)_$(TARGET)_2nd \
 	       --csv ../$(OUT_T2)/tvla2_summary.csv
 
 tvla2_biv:
-	cd $(SCRIPTS) && $(PY) run_tvla_second_order.py \
+	cd $(SCRIPTS) && $(PY) $(SCRIPTS2)/run_tvla_second_order.py \
 	       --npz ../$(TR)/$(SUF)_$(TARGET).npz --bivariate \
 	       --csv ../$(OUT_T2)/tvla2_summary.csv
 
@@ -322,11 +256,8 @@ allorders: tvla
 	$(MAKE) --no-print-directory tvla2 DUT=$(DUT) TARGET=$(TARGET) \
 	        ROWS=$(ROWS) COLS=$(COLS) ACT_MODE=$(ACT_MODE)
 
-# ---------------------------------------------------------------------
-# Array-size ladder. TARGET=row0 is the correct stimulus: randomising the
-# whole tile makes signal scale with the array as fast as the noise, so
-# TTD stays flat instead of showing the algorithmic-noise effect.
-# ---------------------------------------------------------------------
+# Array-size ladder. Use TARGET=row0: randomising the whole tile
+# scales signal and noise together and hides the algorithmic-noise effect.
 sweep:
 	@for g in 1 2 4 8; do \
 	  $(MAKE) --no-print-directory tvla DUT=array ROWS=$$g COLS=$$g \
@@ -339,11 +270,8 @@ act_all:
 	  $(MAKE) --no-print-directory tvla DUT=act ACT_MODE=$$m N=$(N) SEED=$(SEED); \
 	done
 
-# =====================================================================
-# QIF. Needs its OWN capture: the stimulus is an exhaustive enumeration,
-# not a fixed/random split, so unlike ADLA and second-order TVLA it
-# cannot reuse the TVLA datasets.
-# =====================================================================
+# QIF needs its own capture: the stimulus is an exhaustive enumeration,
+# not a fixed/random split.
 QSRC_mult     := $(SRC_MULT)
 QSRC_mac      := $(SRC_PE)
 QSRC_pe       := $(SRC_PE)
@@ -420,12 +348,8 @@ qif_analyse:
 
 qif: qif_selftest qif_run qif_analyse
 
-# Specific Information (SI): per-secret D_KL(P(O|W=w) || P(O)) plus Bayes
-# success succ(w), reusing the same exhaustive capture as qif_run. Reads
-# $(TR)/$(QTAG).npz built above, so QDUT/SECRET select the block exactly
-# as they do for `make qif`. Outputs (JSON/NPZ/PNG, including the
-# all-cycle heatmap) go to $(OUT_SI), never $(OUT_QIF). Pass
-# SI_SNRS="100 10 1 0.1" to also report per-secret SI under Gaussian noise.
+# Specific Information per secret, reusing the QIF capture; outputs go to $(OUT_SI).
+# SI_SNRS="100 10 1 0.1" adds SI under Gaussian noise.
 si_analyse: dirs
 	cd $(SCRIPTS) && $(PY) run_qif.py --npz ../$(TR)/$(QTAG).npz \
 	    --secret-name "$(QSECRET_NAME)" \
@@ -443,13 +367,8 @@ si_all:
 	$(MAKE) --no-print-directory si QDUT=pe   SECRET=wt
 	$(MAKE) --no-print-directory si QDUT=pe   SECRET=act
 
-# Every block, every valid secret definition, all exhaustive.
-#
-# The old version passed SECRET=$(SECRET) to every DUT, which mislabelled
-# runs on blocks that ignore it (psum) or use different names (act,
-# requant, maxpool), and included SECRET=len on maxpool -- degenerate,
-# because win_len is constant within a run so the channel gets a single
-# secret value and the analysis has nothing to measure.
+# Every block with its valid secret definitions, all exhaustive.
+# SECRET=len on maxpool is left out: it is constant within a run.
 qif_all:
 	$(MAKE) --no-print-directory qif_selftest
 	$(MAKE) --no-print-directory qif QDUT=mult    SECRET=wt
@@ -471,20 +390,8 @@ qif_all:
 	$(MAKE) --no-print-directory qif QDUT=loadctrl SECRET=act
 	$(MAKE) --no-print-directory qif QDUT=loadctrl SECRET=wt
 
-# =====================================================================
-# QIF on the CENTRE PE of the 5x5 array. The full array cannot be
-# enumerated (25 INT8 weights = 2^200), so the centre PE -- which takes
-# its activation from the west neighbour and its partial sum from the
-# north neighbour -- is analysed from random samples:
-#   * one centre-PE input is the raw secret (SECRET=wt|act|psum), every
-#     other input in the array is random plaintext
-#   * only the centre PE is dumped, so L(t) is that PE's per-cycle proxy
-#   * equal-frequency binning into QBINS bins, plug-in MI per cycle
-#   * convergence curve: shuffle the traces, MI on 10%..100% of them
-#   * null test (PI): secret labels shuffled against the traces, MI
-#     recomputed; the result is the bias floor reported next to the MI
-# Results go to $(OUT_QIF), next to the other QIF results.
-# =====================================================================
+# QIF on the centre PE of the 5x5 array: random samples, equal-frequency binning,
+# convergence curve and shuffled-label null.
 QCTAG := qif_centre_$(SECRET)_b$(QBINS)
 
 qif_centre_build: dirs

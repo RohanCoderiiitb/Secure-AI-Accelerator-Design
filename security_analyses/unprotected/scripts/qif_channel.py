@@ -1,44 +1,6 @@
 #!/usr/bin/env python3
-"""
-qif_channel.py -- build p(o|s) from enumerated simulation traces.
-
-Turns the (secret, context, observable) arrays produced by the capture
-layer into channel matrices that qif_measures.py can consume.
-
-THE EXACTNESS FLAG IS THE POINT OF THIS MODULE
-----------------------------------------------
-A channel is EXACT when every secret in the declared secret space was
-simulated the full number of times the enumeration schedule promised. In
-zero-delay RTL the map from inputs to toggle count is deterministic, so
-an exhaustively enumerated channel is the TRUE channel, not an estimate
-of it, and the resulting MI carries no estimator bias whatsoever.
-
-A channel is SAMPLED when the context space had to be subsampled. Then
-p(o|s) is an estimate and everything downstream inherits estimator bias,
-which qif_estimate.py corrects and bounds.
-
-That distinction is the difference between reporting a bound and
-reporting a guess, so it is tracked per channel and propagated all the
-way to the output CSV. Never merge exact and sampled numbers into one
-column without the flag.
-
-THREAT MODEL: MARGINAL ONLY
----------------------------
-The observable depends on the full input state, O = f(S, K), where K is
-public context. The attacker is assumed to know NEITHER the secret nor
-the context, so K is marginalised out of p(o|s) rather than conditioned
-on, and its variation acts as algorithmic noise. This is the
-conservative, weakest-attacker assumption.
-
-Marginalising still REQUIRES the context to be enumerated in the
-capture: I(S;O) integrates K out, so complete coverage is what makes the
-integration exact rather than sampled. Contexts are summed into the same
-channel rows, never split across them.
-
-build_conditional() is retained for diagnostics only -- nothing in the
-reporting path calls it. Conditioning on K would describe a stronger
-attacker and is deliberately out of scope.
-"""
+"""Build channel matrices p(o|s) for qif_measures.py from (secret, context, observable) arrays.
+Each channel is flagged exact or sampled."""
 
 import numpy as np
 
@@ -68,18 +30,10 @@ class Channel:
                    self.n_traces, self.cycle, self.proxy))
 
 
-# ---------------------------------------------------------------------
 # Observable preparation
-# ---------------------------------------------------------------------
 def quantise(obs, n_bins=None):
-    """
-    Map observations to contiguous integer indices.
-
-    Toggle counts are already small non-negative integers, so the default
-    is an identity relabelling that preserves every distinct value. Only
-    pass n_bins when the observable is continuous (noise has been added)
-    -- binning a discrete observable throws away resolution for nothing.
-    """
+    """Map observations to contiguous integer indices, keeping every distinct value.
+    Pass n_bins only for a continuous observable."""
     obs = np.asarray(obs)
     if n_bins is None:
         vals, idx = np.unique(obs, return_inverse=True)
@@ -94,22 +48,8 @@ def quantise(obs, n_bins=None):
 
 
 def equal_frequency_bins(obs, n_bins, rng=None):
-    """
-    Equal-frequency (quantile) binning for SAMPLED channels -- centre-PE
-    QIF on the 5x5 array.
-
-    Sorts the leakage samples and cuts them into n_bins bins that each hold
-    the same number of traces (sizes differ by at most one when N is not a
-    multiple of n_bins). No bin is ever empty, which is the point: empty
-    bins are the "zero-frequency problem" that inflates the entropy terms.
-
-    Toggle counts are integers, so many traces share the same value. To
-    keep every bin exactly the same size, traces with equal values are
-    ordered randomly before cutting. That ordering is independent of the
-    secret, so it cannot create leakage -- it can only blur it slightly.
-
-    Returns idx, an integer bin index in [0, n_bins) per trace.
-    """
+    """Equal-frequency binning for sampled channels: n_bins bins of equal trace count.
+    Ties are ordered randomly before cutting."""
     obs = np.asarray(obs, dtype=np.float64)
     n = obs.size
     if n_bins < 1 or n_bins > n:
@@ -122,24 +62,11 @@ def equal_frequency_bins(obs, n_bins, rng=None):
     return (rank * n_bins) // n
 
 
-# ---------------------------------------------------------------------
 # Channel construction
-# ---------------------------------------------------------------------
 def build(secret, obs, secret_space=None, n_bins=None, expect_per_secret=None,
           cycle=None, proxy=None, context_id=None):
-    """
-    Build one channel from paired (secret, observable) samples.
-
-    secret            length-N array of secret values
-    obs               length-N array of observations at one time sample
-    secret_space      declared secret values; defaults to those observed.
-                      Pass it explicitly so a secret that was enumerated
-                      but never produced a trace shows up as a missing
-                      row rather than silently shrinking the space.
-    expect_per_secret how many traces each secret should have. When given,
-                      the channel is marked EXACT only if every secret hit
-                      exactly that count.
-    """
+    """Build one channel from paired (secret, observable) samples.
+    secret_space defaults to the observed secrets."""
     secret = np.asarray(secret)
     obs = np.asarray(obs)
     if secret.shape[0] != obs.shape[0]:
@@ -180,31 +107,18 @@ def build(secret, obs, secret_space=None, n_bins=None, expect_per_secret=None,
 
 def build_per_cycle(secret, P, secret_space=None, n_bins=None,
                     expect_per_secret=None, proxy=None):
-    """
-    One channel per clock cycle from an (N, T) power matrix.
-
-    The per-cycle profile is the reportable form: it is literally the
-    'leaked bits per clock cycle' figure, and it plots alongside the |t|
-    and A^2 profiles from the first-order tests.
-    """
+    """One channel per clock cycle from an (N, T) power matrix (leaked bits per cycle)."""
     P = np.asarray(P)
     return [build(secret, P[:, t], secret_space=secret_space, n_bins=n_bins,
                   expect_per_secret=expect_per_secret, cycle=t, proxy=proxy)
             for t in range(P.shape[1])]
 
 
-# ---------------------------------------------------------------------
 # Threat models
-# ---------------------------------------------------------------------
 def build_conditional(secret, context, P, cycle, secret_space=None,
                       n_bins=None, proxy=None, min_per_secret=1):
-    """
-    One exact channel per enumerated context value.
-
-    Returns a list of Channel, one per context k with complete coverage of
-    the secret space. Contexts with incomplete coverage are dropped and
-    reported, rather than silently producing a ragged channel.
-    """
+    """One exact channel per context value with full secret coverage;
+    contexts with incomplete coverage are dropped and reported."""
     secret = np.asarray(secret)
     context = np.asarray(context)
     P = np.asarray(P)
@@ -226,13 +140,8 @@ def build_conditional(secret, context, P, cycle, secret_space=None,
 
 def marginal_channel(secret, P, cycle, secret_space=None, n_bins=None,
                      proxy=None):
-    """
-    I(S;O) with context marginalised -- the weakest-attacker model.
-
-    Exact only if the context space was itself enumerated exhaustively.
-    For the 5x5 array it never is, so this channel is marked SAMPLED and
-    its MI must go through the bias correction in qif_estimate.py.
-    """
+    """I(S;O) with the context marginalised (weakest attacker).
+    Exact only if the context space was enumerated, otherwise marked sampled."""
     ch = build(secret, P[:, cycle], secret_space=secret_space, n_bins=n_bins,
                cycle=cycle, proxy=proxy)
     ch.note += " | context marginalised"

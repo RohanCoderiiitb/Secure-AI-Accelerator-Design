@@ -9,3 +9,7 @@ __pycache__/
 /venv
 security_analyses/protected/traces/
 security_analyses/protected/build/
+
+protected_designs/complete_accelerator/*/build/
+protected_designs/complete_accelerator/*/traces/
+protected_designs/shuffled_requantizer/build/

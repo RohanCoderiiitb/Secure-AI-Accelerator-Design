@@ -1,21 +1,6 @@
 #!/usr/bin/env python3
-"""
-liberty_power.py -- internal (short-circuit + internal-node) energy of standard
-cells, from the internal_power tables of a Liberty (.lib) file.
-
-Used by gls_power.py. Three kinds of entries are read:
-
-  output-pin tables  energy inside the cell when its OUTPUT rises / falls,
-                     one 2-D table per input pin that can cause it
-                     (input transition time x output load capacitance)
-  input-pin tables   "hidden" energy when an INPUT rises / falls, also when
-                     the output does not change (1-D: input transition time)
-  clock-pin tables   flip-flop energy at every clock edge; it depends on the
-                     flip-flop's state (D, Q) through the table's "when"
-
-Units follow the library: transition in its time unit (ns), capacitance in
-its capacitance unit (fF), energy = capacitance unit x voltage unit^2 (fJ).
-"""
+"""Internal energy of standard cells from the internal_power tables of a Liberty file.
+Used by gls_power.py for output, hidden-input and clock-pin energy."""
 import re
 from bisect import bisect_right
 

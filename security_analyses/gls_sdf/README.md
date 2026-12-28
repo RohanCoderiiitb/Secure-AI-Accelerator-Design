@@ -81,21 +81,18 @@ Results of a run go to `glitch_outputs/<run>/`:
 
 ```
 glitch_outputs/glitch_complete_accelerator_both_random/
-├── 1st_order_tvla/   ..._1st-order__t-statistic.png  + summary csv
-├── 2nd_order_tvla/   ..._2nd-order__t-statistic.png        (univariate)
-│                     ..._2nd-order__bivariate__t-heatmap.png, ...max-t-per-cycle.png
-│                     + summary csv
-├── adla/             ..._adla__statistic.png  + summary csv
-└── cycle_log/        ...__cycle_log.csv     one row per cycle: mean energy (fixed/random)
-                                             of P_reg, P_comb, P_tot, P_func, P_glitch,
-                                             glitch share, 1st/2nd-order t of each,
-                                             bivariate max |t| + partner cycle
-                      ...__cycle_blocks.csv  one row per (cycle, block): mean energy,
-                                             1st/2nd-order t (block = top-level unit,
-                                             or one PE / shadow PE in the array)
-                      ...__leak_report.txt   every cycle with |t| > 4.5, which test,
-                                             which blocks, and whether it comes from
-                                             glitches (P_tot leaks, P_func does not)
+├── 1st_order_tvla/   glitch_both_random_tvla1.{png,csv}
+├── 2nd_order_tvla/   glitch_both_random_tvla2.{png,csv}          (csv: univariate + bivariate)
+│                     glitch_both_random_biv_{heatmap,maxt}.png
+├── adla/             glitch_both_random_adla.{png,csv}
+├── sensitivity/      glitch_both_random_sens_<tot|reg|comb>_<test>.png
+│                     test = shift | models | pitfall | spread (1st order), var (2nd univariate),
+│                            biv (2nd bivariate), adla; + *_sens[_tvla|_adla]_{summary,curves}.csv, _log.txt
+└── cycle_log/        glitch_both_random_cycles.csv  one row per cycle: mean energy (fixed/random),
+                                             glitch share, 1st/2nd-order t, bivariate max |t|
+                      glitch_both_random_blocks.csv  one row per (cycle, block): mean energy, t
+                      glitch_both_random_leaks.txt   every cycle with |t| > 4.5, which test, which
+                                             blocks, and whether it comes from glitches
 ```
 Same plots as `acc_build` / `acc_biv` keep in `../protected/out/`.
 
@@ -118,7 +115,8 @@ Trace runs refuse to start until `make check` has passed for that build.
 | 6 | `make check` | Runs `CHECK_N` traces three ways with the same stimulus: RTL, gate level without delays, gate level with SDF. Checks: every SDF entry applied (no `SDF WARNING`); outputs identical; the "needed" switching energy identical with and without delays (delays may change *when* nets switch, never *what* they end up at); glitch energy 0 without delays and > 0 with them | `check/`, prints `CHECK PASS` |
 | 7 | `make traces` / `make glitch_traces` | Splits the traces over `JOBS` parallel simulations. Each simulation writes its VCD into a named pipe and `gls_power.py` reads it at the same time, so no VCD is ever stored. Then the jobs are merged | `glitch_traces/<run>.npz` |
 
-`<run>` = `glitch_complete_accelerator_<BUILD>_<ACTS>` (+ `_null` for `MODE=null`).
+`<run>` = `glitch_complete_accelerator_<BUILD>_<ACTS>` (+ `_null` for `MODE=null`); result files use the
+short form `glitch_<BUILD>_<ACTS>`, and every plot title states build, case and flow.
 `glitch_traces/` also keeps, per job, the simulation log, the trace-building log and the
 testbench's `.meta.csv`.
 
@@ -174,6 +172,28 @@ the next. Registers vs combinational is decided by the cell driving the net
 | `CHECK_N` | 2 | traces used by `make check` |
 | `CORE_UTIL` | 50 | OpenROAD floorplan utilisation (%) |
 | `PDK_DIR` | `pdk/freepdk-45nm` | where FreePDK45 is |
+
+More knobs:
+
+```text
+PROGRESS_S  seconds between progress lines on the terminal during a trace run
+SENS_PROXY     energies calibrated by glitch_sensitivity (P_tot,P_reg,P_comb)
+SENS_TRIALS    repeats per point for the t-tests;  SENS_AD_TRIALS  same for ADLA
+SENS_AD_PERM   label permutations per ADLA half threshold (as the main ADLA: PERM/2)
+SENS_PART      all | tvla | adla  (for make glitch_sensitivity)
+```
+
+## Detection sensitivity
+
+```bash
+make glitch_sensitivity_all  BUILD=both                             # TVLA part, then the slow ADLA part
+make glitch_sensitivity_tvla BUILD=both                             # both activation cases, TVLA only
+make glitch_sensitivity_adla BUILD=both                             # both activation cases, ADLA only
+make glitch_sensitivity      BUILD=both ACTS=fixed SENS_PART=tvla   # one case, one part
+```
+
+Plants synthetic leaks of known size at clean cycles of the existing traces (no new simulation) and
+counts how often the detection rule of the main analysis finds them.
 
 ## Time and disk
 

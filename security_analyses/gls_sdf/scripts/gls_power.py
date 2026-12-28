@@ -1,62 +1,6 @@
 #!/usr/bin/env python3
-"""
-gls_power.py -- gate-level VCD (with SDF delays) -> glitch-aware power traces.
-
-This is the gate-level counterpart of ../unprotected/scripts/vcd_power.py.
-It writes an .npz with the SAME keys (P_reg, P_comb, P_tot, labels, ...), so
-run_tvla.py, run_tvla_second_order.py and run_adla.py read it unchanged.
-
-What is different from the RTL proxy
-  * every toggle is weighted by the energy it costs:
-      switching energy  1/2 * C * VDD^2  (C = wire + input pins of the net)
-      + internal energy of the cell driving the net (short-circuit current and
-        internal nodes; library internal_power tables, at the driver's input
-        transition times and its load), different for a rising / falling edge
-      + hidden energy of every cell input the net feeds (library tables)
-    and every flip-flop adds its clock-pin energy at each clock edge, which
-    depends on its state (D, Q). Needs --lib; without it: switching only.
-  * glitches are included: with SDF delays a net can toggle several times
-    in one cycle, and every toggle is counted
-  * a cycle runs from one rising clock edge to the next, [posedge, posedge+T):
-    with real delays all switching caused by an edge happens AFTER it
-  * registers vs combinational is decided by the DRIVING CELL (flip-flop or
-    not), not by the VCD "reg" type (in a netlist everything is a wire)
-
-Keys written (trace x cycle unless noted; energies in fJ)
-  P_reg     energy on flip-flop outputs
-  P_comb    energy on combinational nets (functional + glitch)
-  P_tot     P_reg + P_comb                      <- the three proxies the
-                                                   analysis scripts use
-  P_func    energy of the "needed" toggles only (net ends the cycle with a
-            new value: one toggle) + flip-flop clock-edge energy. This is what a
-            glitch-free simulation sees.
-  P_switch  switching part only (1/2 C VDD^2 of every toggle)
-  P_internal  P_tot - P_switch: cell internal + hidden + clock-pin energy
-  P_glitch  P_tot - P_func: energy of the extra (glitch) toggles
-  T_tot     number of toggles,  T_func  number of needed toggles
-  E_fine    (trace x cycle x sub-bin) energy in sub-cycle bins (--bin-ps),
-            float32, only with --bin-ps > 0
-  P_block   (trace x block x cycle) energy per BLOCK, float32. Blocks = the
-            top-level instance driving the net (u_rqs, u_psum_accum, ...);
-            inside the array, one block per PE and per shadow PE
-            (u_array/g_row[r].g_col[c].pe_inst, u_array/g_shadow[r]...)
-  block_names  names of those blocks (same order)
-  power_model  text: "gate-level, SDF delays (glitches included)"
-  labels, clk_period_ns, capture_cycles, dut, mode, tvla_target, seed,
-  n_reg_bits, n_comb_bits (here: number of nets), secret_*/context_* (-1)
-
-Usage
-  gls_power.py --vcd traces/x.vcd --meta traces/x.meta.csv --caps build/x/caps.txt \
-               --clk-ns 10 --capture 167 --out traces/x.npz \
-               [--scope REGEX ...] [--vdd 1.1] [--bin-ps 100]
-  --vcd can be a named pipe (FIFO): the simulator writes into it and this
-        script reads at the same time, so no VCD is ever stored on disk.
-        Capture windows are found from the testbench flag sca_win in the VCD;
-        the .meta.csv is read only at the end (labels + cross-check).
-  --scope: keep only nets whose DRIVING INSTANCE path matches one of the
-           regexes (re.match, path like u_array/g_row[0].g_col[0].pe_inst/_12_).
-           No --scope = every net driven by a standard cell.
-"""
+"""Gate-level VCD with SDF delays -> glitch-aware power traces (.npz, energies in fJ).
+Same keys as the RTL traces of unprotected/scripts/vcd_power.py, so the analyses read it unchanged."""
 import argparse
 import gzip
 import os
@@ -130,10 +74,8 @@ class Groups:
 
 
 def read_caps(path):
-    """-> groups, info, loads, pin_net, out_net
-    info[root]   = (cap fF, driver cell, driver instance, driver pin, slew rise, slew fall)
-    loads[root]  = [(instance, cell, pin), ...]   standard-cell inputs on the net
-    pin_net[(instance, input pin)] / out_net[(instance, output pin)] = root"""
+    """Return groups, info (cap, driver, slews), loads, pin_net and out_net;
+    the last four are keyed by net root or (instance, pin)."""
     rows = []
     g = Groups()
     with open(path) as fh:

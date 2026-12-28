@@ -1,40 +1,6 @@
 #!/usr/bin/env python3
-"""
-run_qif_centre.py -- QIF on the CENTRE PE of the 5x5 systolic array.
-
-    python3 qif_validate.py                                # ALWAYS first
-    python3 run_qif_centre.py --npz ../traces/qif_centre_wt_b32.npz \
-        --bins 32 --secret-name Weight \
-        --plot ../out/qif_outputs/qif_centre_wt_b32 \
-        --csv  ../out/qif_outputs/qif_centre_summary.csv
-
-WHY THE CENTRE PE
------------------
-The full array cannot be enumerated: 25 INT8 weights is 2^200 cases. The
-centre PE (row 2, col 2) receives its activation from a west neighbour
-and its partial sum from a north neighbour. Its weight, its incoming
-activation, or its incoming partial sum is the secret (raw value, whole
-secret space); everything else in the array is random plaintext.
-
-PIPELINE
---------
-  3. leakage extraction  L(t): per-cycle power proxy of the centre PE
-  4. equal-frequency binning into B bins (B = 32 or 64)
-  5. joint matrix        P(S, L_binned)
-  6. MI                  I(S;L), entropy sum
-  7. convergence curve   shuffle the traces, MI on 10%, 20%, ... 100%
-
-PI's suggestion, run alongside the convergence curve:
-  null test              shuffle the secret labels against the traces and
-                         recompute MI. A correct estimator returns about
-                         zero; whatever it returns is the bias floor the
-                         real MI is reported against.
-
-TRACE COUNT
------------
-Each bin should hold at least 100-200 traces of every secret class:
-N >= n_classes x B x 100. The report prints whether the run meets it.
-"""
+"""QIF on the centre PE of the 5x5 array from sampled traces; run qif_validate.py first.
+Example: run_qif_centre.py --npz ../traces/qif_centre_wt_b32.npz --bins 32"""
 
 import argparse
 import csv

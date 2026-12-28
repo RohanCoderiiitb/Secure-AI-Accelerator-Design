@@ -1,6 +1,6 @@
 # Per-Block Area — Masked Array + Masked Requantizer Accelerator (timing-closed)
 
-**Design:** `flexnn_top_protected` (`protected_designs/complete_accelerator/top_protected.sv`), the
+**Design:** `flexnn_top_protected` (`protected_designs/complete_accelerator/shared_mask/top_protected.sv`), the
 timing-closed build: 5×5 array, WAVES = 4, ACCW = XW = 19, MW = 16, `DOM_REG = 1`, **NRQ = 1**
 (one shared masked requantizer core), registered I/O, pipelined PE multipliers. Same parameters as
 the other three accelerator builds.

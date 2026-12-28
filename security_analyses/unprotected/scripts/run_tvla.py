@@ -1,27 +1,6 @@
 #!/usr/bin/env python3
-"""
-run_tvla.py -- driver: .npz power traces -> TVLA report.
-
-Runs the Welch test on all three power proxies (P_reg, P_comb, P_tot),
-prints the per-cycle t profile, computes TTD as a function of SNR, and
-optionally writes plots and a CSV of the results.
-
-Typical sequence for one DUT:
-
-    # 1. null test FIRST -- infrastructure validation
-    vvp build/tb_pe.vvp +NTRACES=2000 +MODE=null +TAG=pe_null
-    python3 py/vcd_power.py --vcd traces/pe_null.vcd \
-                            --meta traces/pe_null.meta.csv \
-                            --out traces/pe_null.npz
-    python3 py/run_tvla.py --npz traces/pe_null.npz --null
-
-    # 2. only if the null test passes:
-    vvp build/tb_pe.vvp +NTRACES=2000 +MODE=tvla +TAG=pe_tvla
-    python3 py/vcd_power.py --vcd traces/pe_tvla.vcd \
-                            --meta traces/pe_tvla.meta.csv \
-                            --out traces/pe_tvla.npz
-    python3 py/run_tvla.py --npz traces/pe_tvla.npz --ttd --plot out/pe
-"""
+"""Driver: .npz power traces -> first-order TVLA report (t profile, TTD vs SNR, plots, CSV).
+Example: run_tvla.py --npz ../traces/pe_act.npz --ttd --profile --plot ../out/pe_act"""
 
 import argparse
 import csv
@@ -31,6 +10,7 @@ import os
 import numpy as np
 
 import tvla
+from plot_names import plot_title
 
 PROXIES = ("P_reg", "P_comb", "P_tot")
 DEFAULT_SNRS = [np.inf, 100.0, 10.0, 1.0, 0.1, 0.01]
@@ -50,7 +30,7 @@ def load(npz_path):
     return d, meta
 
 
-def do_plots(outprefix, res_by_proxy, ttd_by_proxy, P_by_proxy, labels, thr):
+def do_plots(outprefix, res_by_proxy, ttd_by_proxy, P_by_proxy, labels, thr, npz=""):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -71,7 +51,7 @@ def do_plots(outprefix, res_by_proxy, ttd_by_proxy, P_by_proxy, labels, thr):
         ax.set_ylabel("|t| (%s)" % p)
         ax.grid(alpha=0.3)
     np.atleast_1d(axes)[-1].set_xlabel("clock cycle within capture window")
-    fig.suptitle("Welch t-statistic, fixed vs random")
+    fig.suptitle(plot_title(npz, "1st-order TVLA, Welch |t|", "Welch t-statistic, fixed vs random"))
     fig.tight_layout()
     fig.savefig(outprefix + "_t.png", dpi=140)
     plt.close(fig)
@@ -244,7 +224,7 @@ def main():
               "quote the whole curve.")
 
     if args.plot:
-        do_plots(args.plot, res_by, ttd_by, P_by, labels, thr)
+        do_plots(args.plot, res_by, ttd_by, P_by, labels, thr, args.npz)
 
     if args.csv:
         new = not os.path.exists(args.csv)

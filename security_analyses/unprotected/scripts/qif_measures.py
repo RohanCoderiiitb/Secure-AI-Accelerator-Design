@@ -1,60 +1,13 @@
 #!/usr/bin/env python3
-"""
-qif_measures.py -- information-theoretic leakage measures on a channel.
-
-Pure functions over an explicit channel matrix. No estimation logic lives
-here: everything in this module is exact given its inputs, which is what
-makes it testable against closed-form answers (see qif_validate.py).
-Estimator machinery is deliberately quarantined in qif_estimate.py so the
-exact path can never accidentally route through it.
-
-CHANNEL REPRESENTATION
-----------------------
-    C[s, o] = p(o | s)      rows sum to 1
-    prior[s] = pi(s)        defaults to uniform
-    J[s, o] = pi(s) C[s, o] joint
-
-WHY MORE THAN ONE MEASURE
--------------------------
-Shannon MI is an AVERAGE reduction in uncertainty. Smith (2009) showed
-that averaging can be badly misleading for confidentiality: two channels
-can carry identical MI while one hands the attacker the secret on the
-first guess and the other does not. Bayes vulnerability and min-entropy
-leakage measure exactly that one-guess probability, and g-leakage
-generalises to partial or approximate guesses.
-
-For an AI accelerator the g-leakage generalisation is not a refinement,
-it is the point. Exact-match min-entropy asks "can the attacker recover
-w exactly?" -- but an attacker who recovers every weight to within a
-couple of LSB has a functionally equivalent clone of the model. The
-tolerance gain function below measures that directly, and no
-mean-based test (TVLA, ADLA) can express it at all.
-
-MEASURES
---------
-    I(S;O)      Shannon mutual information, bits
-    V1(pi)      prior Bayes vulnerability, max_s pi(s)
-    V1(pi > C)  posterior Bayes vulnerability, sum_o max_s J[s,o]
-    L_mult      multiplicative Bayes leakage V1(pi>C)/V1(pi)
-    L_min       min-entropy leakage, log2(L_mult)
-    H_inf(S|O)  conditional min-entropy, -log2 V1(pi>C)   "bits remaining"
-    L_g         g-leakage for a gain function g(w, s)
-
-For a uniform prior, L_min also equals the channel's min-capacity (the
-maximum of min-entropy leakage over all priors), so the uniform-prior
-number is simultaneously the worst-case-over-priors bound. Worth stating
-explicitly when reporting: it means the figure cannot be argued down by
-claiming a more favourable weight distribution.
-"""
+"""Information-theoretic leakage measures on an explicit channel matrix, exact given their input.
+Definitions: security_analyses/docs/SCRIPT_NOTES.md."""
 
 import numpy as np
 
 EPS = 1e-300
 
 
-# ---------------------------------------------------------------------
 # Channel hygiene
-# ---------------------------------------------------------------------
 def normalise_channel(C):
     """Row-normalise a count or probability matrix into a valid channel."""
     C = np.asarray(C, dtype=np.float64)
@@ -81,9 +34,7 @@ def joint(C, prior=None):
     return C * pi[:, None]
 
 
-# ---------------------------------------------------------------------
 # Entropy and mutual information
-# ---------------------------------------------------------------------
 def entropy(p):
     """Shannon entropy in bits of a probability vector."""
     p = np.asarray(p, dtype=np.float64)
@@ -92,23 +43,14 @@ def entropy(p):
 
 
 def shannon_mi(C, prior=None):
-    """
-    I(S;O) in bits.
-
-    Computed as H(O) - H(O|S) rather than from the joint directly: the
-    two are algebraically identical but this form makes the deterministic
-    case self-evident. When the channel is deterministic every row is a
-    point mass, H(O|S) = 0, and I(S;O) collapses to H(O) exactly. That is
-    the Tier 0 situation for every block whose input space is enumerable.
-    """
+    """I(S;O) in bits, computed as H(O) - H(O|S)."""
     C = normalise_channel(C)
     pi = uniform_prior(C.shape[0]) if prior is None else np.asarray(prior, float)
     p_o = pi @ C                                  # marginal over observations
     h_o = entropy(p_o)
     h_o_given_s = float(np.sum(pi * np.array([entropy(row) for row in C])))
-    # MI is non-negative by definition. Note max(-0.0, 0.0) returns -0.0 in
-    # Python because the two compare equal, so the test has to be explicit
-    # for a fully drained cycle to print as a clean 0.0000.
+    # clamp to >= 0; the explicit test avoids printing -0.0
+    # for a fully drained cycle
     v = h_o - h_o_given_s
     return v if v > 0.0 else 0.0
 
@@ -120,9 +62,7 @@ def conditional_entropy_secret(C, prior=None):
     return entropy(pi) - shannon_mi(C, pi)
 
 
-# ---------------------------------------------------------------------
 # Bayes vulnerability and min-entropy leakage
-# ---------------------------------------------------------------------
 def prior_vulnerability(prior=None, n=None):
     if prior is None:
         if n is None:
@@ -138,12 +78,8 @@ def posterior_vulnerability(C, prior=None):
 
 
 def min_entropy_leakage(C, prior=None):
-    """
-    L_min = log2( V1(pi>C) / V1(pi) ), bits.
-
-    For a deterministic channel with uniform prior this reduces exactly to
-    log2 of the number of distinct reachable observations.
-    """
+    """L_min = log2(V1(pi>C) / V1(pi)) in bits.
+    Deterministic channel, uniform prior: log2 of the number of reachable observations."""
     C = normalise_channel(C)
     v_post = posterior_vulnerability(C, prior)
     v_pri = prior_vulnerability(prior, n=C.shape[0])
@@ -155,9 +91,7 @@ def conditional_min_entropy(C, prior=None):
     return float(-np.log2(max(posterior_vulnerability(C, prior), EPS)))
 
 
-# ---------------------------------------------------------------------
 # Specific information (per-secret KL divergence)
-# ---------------------------------------------------------------------
 def marginal_observation(C, prior=None):
     """P(o) = sum_w pi(w) C[w,o], the attacker's reference/prior distribution
     over observations when the secret is unknown."""
@@ -167,23 +101,8 @@ def marginal_observation(C, prior=None):
 
 
 def pointwise_information(C, prior=None):
-    """
-    log2( P(o|w) / P(o) ) for every (w, o), the pointwise information that a
-    single observation o carries about a particular secret w.
-
-    These terms are signed -- they must NOT be abs()'d, and the caller must
-    not clip them. Two conventions apply at the boundary:
-
-      * P(o|w) == 0            -> nan (undefined; contributes 0 to SI, since
-                                   that observation never occurs given w).
-      * P(o|w) > 0, P(o) == 0  -> +inf, the mathematically correct KL
-                                   divergence at a point the reference
-                                   distribution assigns no mass. This can
-                                   only happen when pi(w) == 0 for some w
-                                   with C[w,o] > 0 (a degenerate/zero prior);
-                                   under any prior with full support this
-                                   cannot occur, since P(o) >= pi(w)*P(o|w).
-    """
+    """Signed log2(P(o|w) / P(o)) for every (w, o); do not abs() or clip.
+    nan where P(o|w) = 0, +inf where only P(o) = 0 (degenerate prior)."""
     C = normalise_channel(C)
     pi = uniform_prior(C.shape[0]) if prior is None else np.asarray(prior, float)
     p_o = marginal_observation(C, pi)
@@ -199,17 +118,8 @@ def pointwise_information(C, prior=None):
 
 
 def specific_information(C, prior=None):
-    """
-    SI(w) = D_KL( P(O|W=w) || P(O) ) for every secret w, in bits.
-
-        SI(w) = sum_o P(o|w) * log2( P(o|w) / P(o) )
-
-    where P(o) = sum_w pi(w) P(o|w) is built from the SAME channel across
-    the complete secret space (never from a single fixed secret -- see
-    marginal_observation()). Individual pointwise terms may be negative;
-    SI(w) itself is a KL divergence and is >= 0 up to floating-point
-    precision (or +inf at a zero-prior degeneracy, see pointwise_information).
-    """
+    """SI(w) = D_KL(P(O|W=w) || P(O)) for every secret, in bits.
+    P(O) is built from the same channel over the complete secret space."""
     C = normalise_channel(C)
     pi = uniform_prior(C.shape[0]) if prior is None else np.asarray(prior, float)
     pw = pointwise_information(C, pi)
@@ -220,44 +130,20 @@ def specific_information(C, prior=None):
 
 
 def mean_specific_information(C, prior=None):
-    """
-    E_{W~pi}[SI(W)] = sum_w pi(w) SI(w), in bits.
-
-    Algebraically identical to shannon_mi(C, prior) -- MI is the
-    prior-weighted average of the per-secret KL divergence to the marginal.
-    Comparing the two independently computed quantities is the standard
-    consistency check for this module (see qif_validate.py).
-    """
+    """Prior-weighted mean of SI(w); equals shannon_mi(C, prior),
+    which makes it a consistency check."""
     C = normalise_channel(C)
     pi = uniform_prior(C.shape[0]) if prior is None else np.asarray(prior, float)
     si = specific_information(C, pi)
-    # 0 * inf must read as 0 here: a secret the prior assigns no mass to
-    # contributes nothing to the average regardless of its (possibly
-    # infinite) individual SI.
+    # 0 * inf must count as 0: a secret with zero prior
+    # adds nothing to the average
     contrib = np.where(pi > 0, pi * si, 0.0)
     return float(np.sum(contrib))
 
 
-# ---------------------------------------------------------------------
 # Per-secret identifiability (Bayes success)
-# ---------------------------------------------------------------------
 def bayes_success(C, prior=None):
-    """
-    succ(w) = Pr[ MAP guess == w | S = w ], ties split evenly, bits in [0, 1].
-
-    The attacker's guessing strategy is fixed independently of the true
-    secret: at each observation o, guess uniformly among the s that
-    maximise the posterior mass J[s,o] = pi(s) P(o|s). succ(w) is then the
-    probability, conditioned on S=w, that this fixed strategy outputs w --
-    the per-secret refinement of posterior_vulnerability().
-
-    The prior-weighted mean of succ(w) equals posterior_vulnerability(C, pi)
-    exactly: a tied group of k secrets at observation o each take 1/k of
-    that group's (equal) posterior mass, and summing back over the group
-    recovers max_s J[s,o]; summing over o then gives V1(pi>C). Verified in
-    qif_validate.py, along with the closed-form Hamming-weight case
-    succ(w) = 1/C(8, HW(w)).
-    """
+    """succ(w) = Pr[MAP guess == w | S = w], ties split evenly, in [0, 1]."""
     C = normalise_channel(C)
     pi = uniform_prior(C.shape[0]) if prior is None else np.asarray(prior, float)
     J = joint(C, pi)
@@ -268,15 +154,10 @@ def bayes_success(C, prior=None):
     return np.sum(C * weight, axis=1)
 
 
-# ---------------------------------------------------------------------
 # g-leakage
-# ---------------------------------------------------------------------
 def g_vulnerability(C, gain, prior=None):
-    """
-    Posterior g-vulnerability:  V_g = sum_o max_w sum_s J[s,o] g(w,s).
-
-    gain : (|W|, |S|) matrix of g(w, s) in [0, 1].
-    """
+    """Posterior g-vulnerability V_g = sum_o max_w sum_s J[s,o] g(w,s).
+    gain: (|W|, |S|) matrix with values in [0, 1]."""
     C = normalise_channel(C)
     J = joint(C, prior)
     G = np.asarray(gain, dtype=np.float64)
@@ -300,9 +181,7 @@ def g_leakage(C, gain, prior=None):
     return float(np.log2(max(v_post, EPS) / max(v_pri, EPS)))
 
 
-# ---------------------------------------------------------------------
 # Gain functions
-# ---------------------------------------------------------------------
 def gain_identity(values):
     """Exact match. Recovers min-entropy leakage."""
     n = len(values)
@@ -310,25 +189,13 @@ def gain_identity(values):
 
 
 def gain_tolerance(values, eps):
-    """
-    g(w,s) = 1 iff |w - s| <= eps.
-
-    THE measure for neural-network IP. An adversary who recovers every
-    weight to within a few LSB owns a functionally equivalent model, so
-    exact-match leakage understates the threat. Sweeping eps gives a
-    leakage-versus-tolerance curve that no mean-based test can produce.
-    """
+    """g(w,s) = 1 iff |w - s| <= eps: weight recovery to within a few LSB."""
     v = np.asarray(values, dtype=np.float64)
     return (np.abs(v[:, None] - v[None, :]) <= eps).astype(np.float64)
 
 
 def gain_bit(values, k):
-    """
-    g(w,s) = 1 iff bit k of w equals bit k of s.
-
-    Per-bit leakage, directly comparable to CPA key-bit recovery, which
-    puts QIF and CPA on the same axis.
-    """
+    """g(w,s) = 1 iff bit k of w equals bit k of s; comparable to CPA bit recovery."""
     b = np.array([(int(x) >> k) & 1 for x in values])
     return (b[:, None] == b[None, :]).astype(np.float64)
 
@@ -339,9 +206,7 @@ def gain_sign(values):
     return (s[:, None] == s[None, :]).astype(np.float64)
 
 
-# ---------------------------------------------------------------------
 # Convenience bundle
-# ---------------------------------------------------------------------
 def all_measures(C, prior=None, values=None, width=8, eps_grid=(0, 1, 2, 4, 8)):
     """Every scalar measure for one channel, as a flat dict of bits."""
     C = normalise_channel(C)

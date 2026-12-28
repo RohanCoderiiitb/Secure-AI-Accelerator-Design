@@ -1,47 +1,6 @@
 #!/usr/bin/env python3
-"""
-array_bivariate.py -- bivariate 2nd-order analysis of the masked array: R (mask) x (w - R) (share).
-
-SETTING
-    Weights are the secret, activations fixed. Array row r stores, for PE (r,c),
-        s[r,c] = sext8(w[r,c]) - R[r]   (mod 2^SW),   mask R[r] one per row per tile
-    (verified on the RTL: PE(r,c).wt_reg == sext(w[r*5+c]) - R[r] in 300/300 cases).
-    The mask R[r] also drives the shadow PE of row r directly.
-
-    IMPORTANT: s is NOT independent of R. The weight has 8 bits, the mask 19, so
-    s = w - R ~ -R (within +-128). Even with random weights corr(HW(s), HW(R)) = -0.52.
-    Consequences:
-      * any window where the share leaks also looks like "the mask leaks";
-        windows must be ATTRIBUTED (R, s, or both), not just detected (sub-command scan);
-      * Cov(HW(R), HW(w - R)) depends on the weight (about -1.7 .. -4.7 over w), which
-        is exactly what a bivariate (2nd-order) test sees.
-    (An earlier note in mask_leak_analysis.py said "w - R is independent of R with
-    random weights". That is wrong for this design; the first-order mask scan there is
-    still valid as a detector, but its attribution statement is not.)
-
-SUB-COMMANDS
-    scan     Which cycles depend on R and which on s?  Joint OLS of every cycle on the
-             Hamming weights of all 5 masks and all 25 shares (random-weights traces
-             only). Reports per-regressor t, classifies each cycle R-only / s-only /
-             both, and replicates on a held-out half (--split) so the windows are not
-             selected and confirmed on the same data.
-    bivar    Bivariate fixed-vs-random weights test: per-group centered product
-             Z = (x_i - mean_g)(x_j - mean_g), Welch t on Z between the groups (the same
-             statistic as run_tvla_second_order_per_proxy.py).  Family-wise p-value by
-             label permutation (max |t| over all tested pairs).  --full tests every cycle
-             pair, which needs no window choice at all.  Also reports univariate 1st/2nd-order
-             |t| at the cycles involved (a dirty cycle confounds the bivariate result) and,
-             with --predict, the covariance contrast PREDICTED from the single-share
-             leakage models next to the measured one.
-    selftest Synthetic data with a known injected bivariate leak and a null.
-
-INPUT
-    --npz FILE        traces (keys: P_tot / P_reg / P_comb / Pch from vcd_to_npz.py, or your own)
-    --masklog FILE    masklog.csv from tb_log_masks.sv (weights w0..w24, rflat_hex, eff)
-    --prop NAME       P_tot | P_reg | P_comb | main (sum of the 25 main PEs) | shadow (sum of
-                      the 5 shadow PEs) | pe:R,C | sh:R   (main/shadow/pe/sh need Pch)
-    --rows 5 --cols 5 --sw 19
-"""
+"""Bivariate second-order analysis of the masked array: mask R against share (w - R).
+Method and derivation: security_analyses/docs/SCRIPT_NOTES.md."""
 import argparse, csv, sys
 import numpy as np
 

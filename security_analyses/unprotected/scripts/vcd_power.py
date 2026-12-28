@@ -1,44 +1,6 @@
 #!/usr/bin/env python3
-"""
-vcd_power.py -- streaming VCD -> per-cycle power-proxy traces.
-
-Single parse pass over the VCD produces three proxies simultaneously:
-
-    P_reg   Hamming Distance on sequential elements only.
-            sum over registers of popcount(v_new XOR v_old), accumulated
-            per clock cycle. This is the classical HD model and is the
-            proxy that transfers most directly to a gate-level result,
-            because flip-flop output transitions dominate switched
-            capacitance in a datapath.
-
-    P_comb  Toggle count on every internal combinational net in the
-            dumped scope. Captures the multiplier array's internal
-            switching, which HD-on-registers is blind to. In a Baugh-
-            Wooley array this is where most of the activity lives.
-
-    P_tot   P_reg + P_comb. Composite proxy.
-
-All three are unweighted bit counts. No net capacitance weighting is
-applied, because at RTL there is no capacitance to weight with -- a
-fanout- or width-weighted proxy at this tier would be a fabricated
-precision. Weighting belongs at Tier 1 (Joules, post-layout parasitics).
-
-KNOWN AND LOAD-BEARING LIMITATION
----------------------------------
-Zero-delay RTL simulation collapses every combinational transition in a
-cycle onto a single timestamp. Glitches -- the dominant leakage source
-in unprotected arithmetic, and the mechanism that breaks most first-order
-masking schemes -- are therefore invisible to P_comb. A Tier 0 result
-showing no leakage means the *infrastructure* works. It is not evidence
-that a design is secure, and must never be reported as such. Security
-claims require Tier 1: gate-level simulation with SDF back-annotation
-and pulse filtering disabled.
-
-Usage
------
-    python3 vcd_power.py --vcd traces/pe.vcd --meta traces/pe.meta.csv \
-                         --out traces/pe.npz
-"""
+"""Streaming VCD -> per-cycle power proxies: P_reg (register HD), P_comb (net toggles), P_tot.
+Example: vcd_power.py --vcd run.vcd --meta run.meta.csv --out run.npz"""
 
 import argparse
 import csv
@@ -51,15 +13,10 @@ import time
 
 import numpy as np
 
-# ---------------------------------------------------------------------
 # VCD variable types that represent sequential storage.
-# ---------------------------------------------------------------------
 REG_TYPES = {"reg", "integer", "time", "supply0", "supply1"}
-# 'reg' in a VCD only means "declared as reg in Verilog". A combinational
-# always @(*) block driving a reg (e.g. y_comb in activation_unit.v) is
-# misclassified as sequential by that rule alone. Use --comb-regex to
-# move such nets into the combinational bucket; the default patterns
-# below catch the common naming conventions in this design.
+# 'reg' only means declared as reg: combinational always @(*) targets are misclassified.
+# Move such nets with --comb-regex.
 DEFAULT_COMB_REGEX = r"(_comb$|_next$|_nxt$|^y_comb$)"
 
 # Clock ports are dumped along with the rest of the DUT scope. They carry no
@@ -68,17 +25,8 @@ DEFAULT_EXCLUDE_REGEX = r"(^|\.)(clk|clock|clk_i)$"
 
 
 def _open_maybe_gz(path):
-    """Accepts a plain .vcd, a .vcd.gz, or '-' for stdin.
-
-    stdin matters for large runs: Icarus can dump FST (far smaller than
-    VCD) and fst2vcd will stream it back without ever materialising the
-    VCD on disk:
-
-        vvp -fst build/tb_array8x8.vvp +NTRACES=5000 +TAG=arr8
-        fst2vcd traces/arr8.fst | \
-          python3 py/vcd_power.py --vcd - --meta traces/arr8.meta.csv \
-                                  --out traces/arr8.npz
-    """
+    """Open a .vcd or .vcd.gz file, or '-' for stdin
+    (lets fst2vcd stream large runs without writing the VCD)."""
     if path == "-":
         return sys.stdin
     if path.endswith(".gz"):
@@ -126,9 +74,7 @@ class VcdVar:
         self.v_str = None      # normalized string when it contains x/z
 
 
-# ---------------------------------------------------------------------
 # Header
-# ---------------------------------------------------------------------
 def parse_header(fh, scope_filter=None, reg_regex=None, comb_regex=None,
                  exclude_regex=None):
     ns_per_tick = 1.0
@@ -209,28 +155,16 @@ def parse_header(fh, scope_filter=None, reg_regex=None, comb_regex=None,
     raise ValueError("VCD header ended without $enddefinitions")
 
 
-# ---------------------------------------------------------------------
 # Body
-# ---------------------------------------------------------------------
 def parse_body(fh, vars_by_id, dropped_ids=frozenset(), skip_xz=True,
                progress=False):
-    """
-    Returns
-        times   int64 array of VCD tick timestamps that carried activity
-        reg_hd  int64 array, register Hamming Distance at that timestamp
-        comb_hd int64 array, combinational toggle count at that timestamp
-        stats   dict of diagnostics
-    """
+    """Return times, reg_hd and comb_hd per active VCD tick, plus a stats dict."""
     times, reg_hd, comb_hd, hw_state = [], [], [], []
     cur_t = 0
     acc_r = 0
     acc_c = 0
-    # Running Hamming WEIGHT of all sequential state. Unlike HD this is a
-    # STATE, not a transition count, so it is maintained incrementally and
-    # sampled per cycle rather than accumulated. HW is the right model for
-    # precharged buses and for SRAM read paths -- psum_accum's mem[] in
-    # particular -- where consumption tracks the value held rather than the
-    # transition made.
+    # running Hamming weight of all sequential state: a state, so it is
+    # maintained incrementally and sampled per cycle, not accumulated
     hw_total = 0
     absorb = True          # true until the first real value-change section
     n_xz_skipped = 0
@@ -266,10 +200,8 @@ def parse_body(fh, vars_by_id, dropped_ids=frozenset(), skip_xz=True,
             continue
 
         if c0 == "$":
-            # $dumpvars / $dumpon / $dumpoff / $dumpall carry checkpoint
-            # values, not transitions. Absorb them without counting.
-            # $dumpoff in particular writes x to every net; counting it
-            # would inject a huge false transition at every window edge.
+            # $dumpvars / $dumpon / $dumpoff / $dumpall carry checkpoint values:
+            # absorb them without counting, they are not transitions
             if line.startswith(("$dumpvars", "$dumpon", "$dumpoff", "$dumpall")):
                 absorb = True
             elif line.startswith("$end"):
@@ -359,9 +291,7 @@ def parse_body(fh, vars_by_id, dropped_ids=frozenset(), skip_xz=True,
             stats)
 
 
-# ---------------------------------------------------------------------
 # Metadata
-# ---------------------------------------------------------------------
 def read_meta(path):
     hdr = {}
     rows = []
@@ -381,9 +311,8 @@ def read_meta(path):
                     rows.append((int(f[0]), f[1], -1, -1, -1, -1,
                                  float(f[2]), float(f[3])))
                 elif len(f) == 8:
-                    # QIF layout, additionally carrying secret and context.
-                    # Both layouts are read by the same parser so a QIF
-                    # capture and a TVLA capture stay directly comparable.
+                    # QIF layout with secret and context; one parser reads both layouts,
+                    # so QIF and TVLA captures stay comparable
                     rows.append((int(f[0]), f[1], int(f[2]), int(f[3]),
                                  int(f[4]), int(f[5]),
                                  float(f[6]), float(f[7])))
@@ -395,9 +324,7 @@ def read_meta(path):
     return hdr, rows
 
 
-# ---------------------------------------------------------------------
 # Framing
-# ---------------------------------------------------------------------
 def build_matrices(times_ticks, reg_hd, comb_hd, hw_state, ns_per_tick,
                    hdr, rows):
     period = float(hdr["clk_period_ns"])
@@ -432,21 +359,16 @@ def build_matrices(times_ticks, reg_hd, comb_hd, hw_state, ns_per_tick,
         if hi <= lo:
             continue
         seg_t = t_sorted[lo:hi]
-        # A "cycle" spans [posedge - T/2, posedge + T/2). Stimulus is driven
-        # on the negedge preceding the sampling posedge, so the resulting
-        # combinational activity lands in the same bin as the register
-        # update it causes. Using rint() around the posedge instead would
-        # split a cycle's activity across two bins.
+        # a cycle spans [posedge - T/2, posedge + T/2): stimulus driven on the negedge
+        # lands in the same bin as the register update it causes
         bins = np.floor((seg_t - ts + 0.5 * period) / period).astype(np.int64)
         ok = (bins >= 0) & (bins < ncyc)
         dropped += int((~ok).sum())
         np.add.at(P_reg[i], bins[ok], r_sorted[lo:hi][ok])
         np.add.at(P_comb[i], bins[ok], c_sorted[lo:hi][ok])
 
-        # HW is a state, so it is SAMPLED at each posedge rather than summed
-        # over the cycle. Take the most recent recorded value at or before
-        # each clock edge; a cycle with no activity inherits the previous
-        # state instead of reading zero.
+        # HW is a state: sample the latest value at or before each posedge;
+        # an idle cycle inherits the previous state
         edges = ts + np.arange(ncyc) * period
         j = np.searchsorted(t_sorted, edges + 1e-9, side="right") - 1
         P_hw[i] = np.where(j >= 0, w_sorted[np.clip(j, 0, None)], 0.0)

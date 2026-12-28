@@ -1,28 +1,6 @@
 #!/usr/bin/env python3
-"""
-vcd_to_npz.py -- build the per-trace, per-cycle power-proxy matrices from a TVLA VCD.
-
-    P_reg[trace, cycle]   bit toggles on nets declared `reg`
-    P_comb[trace, cycle]  bit toggles on all other nets (wires)
-    P_tot                 their sum
-
-Location-resolved channels are also written (array build only): Pch[trace, cycle, ch] with
-ch = r*5+c for main PE (r,c) and 25+r for shadow PE r, so a window can be attributed to
-mask-only nets (shadow PEs) or share nets (main PEs) instead of guessed.
-
-Toggle = Hamming distance between a signal's previous and new value; changes from or
-to x/z are not counted. A net that is declared under several scopes (port aliases share
-one VCD id) is counted once, attributed to its `reg` declaration if it has one.
-Cycle i of a trace = [begin + i*clk, begin + (i+1)*clk), where begin is the time of
-the edge that opens the window (begin_ps column of the mask log written by
-tb_log_masks.sv, or any CSV with a begin_ps column).
-
-This is a STAND-ALONE re-implementation for checking. It will not reproduce the
-P_reg / P_comb definitions of your own flow exactly; the cycle structure (which
-cycle does what) is the same because it is set by the RTL timing.
-
-    python vcd_to_npz.py run.vcd masklog.csv --ncycles 119 --clk-ns 10 --out run_traces.npz
-"""
+"""Build per-trace, per-cycle toggle matrices (P_reg, P_comb, P_tot) from a TVLA VCD.
+For the array build it also writes location-resolved channels Pch."""
 import argparse, bisect, csv, re, sys
 import numpy as np
 

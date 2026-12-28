@@ -45,7 +45,7 @@ computed once in a shadow column and added back at the bottom of each column. It
 includes its own mask generator. It is not like-for-like with the two-share arrays:
 narrower shares, one share per PE, and a mask shared across each row (§4.5).
 
-³ The timing-closed complete accelerator (`protected_designs/complete_accelerator/`)
+³ The timing-closed complete accelerator (`protected_designs/complete_accelerator/shared_mask/`)
 at 5×5, WAVES=4, against the timing-closed unprotected `flexnn_top`. **All four
 builds use identical parameters** (ACCW=19, MW=16, SW=6, BW=32, registered I/O,
 pipelined PE multipliers and requantizers). Buffers, controllers, activation unit
@@ -126,7 +126,7 @@ Parameters match the configurations used by the design testbenches
 | `sa_act_masked` | `systolic_array_masked_act` | `systolic_array_masked_act.sv` | 5×5, N=8, SHARE_W=32 | 25 × `processing_element_masked_act` |
 | `sa_wt_masked` | `systolic_array_masked` | `systolic_array_masked_wt.sv` | 5×5, N=8, SHARE_W=32 | 25 × `processing_element_masked` |
 | `sa_wmask_shared` | `systolic_array_wmask_shared` | `systolic_array_wmask_shared.sv` + `source/multiplier.sv` (adders) | 5×5, N=8, SW=19 (RTL defaults) | 25 × `processing_element_wshare` (one 19-bit weight share each) + 5 × `shadow_pe` + S delay line + `wmask_gen` (xorshift64, one mask per row) |
-| `acc_unmasked` | `flexnn_top` | `protected_designs/complete_accelerator/top.sv` + submodules | 5×5, WAVES=4, ACCW=19, MW=16, SW=6, BW=32, POOL_LEN=1 (RTL defaults, identical in all four) | Complete unprotected accelerator: registered I/O, IF/FL global buffers, load controller, activation scratchpads, address generator, `systolic_array` (pipelined multipliers), `psum_accum`, `bias_scale`, 5 × (3-stage `requantize` + `activation_unit` + `maxpool_unit`), output scratchpads |
+| `acc_unmasked` | `flexnn_top` | `protected_designs/complete_accelerator/shared_mask/top.sv` + submodules | 5×5, WAVES=4, ACCW=19, MW=16, SW=6, BW=32, POOL_LEN=1 (RTL defaults, identical in all four) | Complete unprotected accelerator: registered I/O, IF/FL global buffers, load controller, activation scratchpads, address generator, `systolic_array` (pipelined multipliers), `psum_accum`, `bias_scale`, 5 × (3-stage `requantize` + `activation_unit` + `maxpool_unit`), output scratchpads |
 | `acc_arr_masked` | `flexnn_top_arr_masked` | `top_protected_arr_only.sv` + `systolic_array_wmask_shared.sv` | same | **Array masked only:** shared-mask-column array (shares recombined at the column outputs); plain `psum_accum` and `requantize` |
 | `acc_rq_masked` | `flexnn_top_rq_masked` | `top_protected_rq_only.sv` + `rq_share_server.sv`, `requantize_masked.sv`, `masking_gadgets.sv` | same; DOM_REG=1, **NRQ=1** | **Requantizer masked only:** plain array and `psum_accum`; each accumulator output split into two fresh shares, held in the share buffer and served by one shared `requantize_masked` core with its own `rng_bank` |
 | `acc_both_masked` | `flexnn_top_protected` | `top_protected.sv` + `systolic_array_wmask_shares.sv`, `systolic_array_wmask_shared.sv`, `psum_accum_masked.sv`, `rq_share_server.sv`, `requantize_masked.sv`, `masking_gadgets.sv` | same; DOM_REG=1, **NRQ=1** | **Array + requantizer masked:** shared-mask-column array (two output shares), `psum_accum_masked`, share buffer + one shared `requantize_masked` core + `rng_bank` |
@@ -355,7 +355,7 @@ component of the baseline marked **baseline** in its level.
 
 ### 4.6 Full accelerator: which block to mask (array only 1.40× / requantizer only 1.17× / both 1.62×, NRQ=1)
 - **What is compared.** Four complete accelerators from
-  `protected_designs/complete_accelerator/`, all **timing-closed at 100 MHz at
+  `protected_designs/complete_accelerator/shared_mask/`, all **timing-closed at 100 MHz at
   both corners** with the `timing/` flow (details in `timing/REPORT_v2.md`).
   They use **identical parameters**: 5×5 array, WAVES=4, ACCW=19 (2N + clog2(5)),
   MW=16, SW=6, BW=32, registered I/O, pipelined PE multipliers (same in both

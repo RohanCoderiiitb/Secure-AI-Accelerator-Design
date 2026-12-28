@@ -43,9 +43,9 @@ iverilog -g2012 -I "$ROOT/security_analyses/unprotected" \
     "$ROOT/protected_designs/source/processing_element_masked_act.sv" \
     "$ROOT/protected_designs/source/systolic_array_masked_act.sv" \
     "$ROOT/protected_designs/source/top_masked_act.sv" \
-    "$ROOT/protected_designs/requantization_block.sv" \
-    "$ROOT/protected_designs/requantize_shuffled.sv" \
-    "$ROOT/protected_designs/requantize.sv"
+    "$ROOT/protected_designs/shuffled_requantizer/source/requantization_block.sv" \
+    "$ROOT/protected_designs/shuffled_requantizer/source/requantize_shuffled.sv" \
+    "$ROOT/protected_designs/shuffled_requantizer/source/requantize.sv"
 
 vvp -n "$BUILD/tb_tvla_masked_top_shuffled.vvp" \
     "+NTRACES=$NTRACES" "+SEED=$SEED" +MODE=tvla +TVLA_TARGET=act \

@@ -1,147 +1,12 @@
-# =====================================================================
-# Side-channel leakage assessment -- PROTECTED designs
-# =====================================================================
-# Run every target from this directory (security_analyses/protected).
-#
-# Layout this Makefile expects:
-#   ../../protected_designs/source/masked_wt_multiplier.sv      weight masked (also holds share_multiplier)
-#   ../../protected_designs/source/masked_act_multiplier.sv     activation masked
-#   ../../protected_designs/source/masked_act_wt_multiplier.sv  activation + weight masked
-#   ../../protected_designs/source/{processing_element,systolic_array}_masked_act.sv, act_masker.sv
-#                                                         activation-masked PE / array
-#   ../../protected_designs/source/systolic_array_wmask_shared.sv
-#                                                         weight-masked array, one share per PE +
-#                                                         shared random-weight column
-#   ../unprotected/sca_capture.vh                         shared capture header
-#   ../unprotected/scripts/{vcd_power,run_tvla,tvla}.py   shared analysis
-#   ./scripts/run_tvla_second_order.py                    second-order TVLA
-#   ./tb/tb_tvla_masked_wt_mult.sv                           testbench (weight masked)
-#   ./tb/tvla_tb_masked_act_multiplier.sv                    testbench (activation masked)
-#   ./tb/tb_tvla_masked_act_wt_mult.sv                        testbench (act + weight masked)
-#   ./tb/tb_tvla_masked_act_pe.sv                            testbench (activation-masked PE)
-#   ./tb/tb_tvla_masked_act_array.sv                         testbench (activation-masked array)
-#   ./tb/tb_tvla_actlink_masked_array.sv                     testbench (plain-multiplier array, masked activation links)
-#   ./tb/tb_tvla_wmask_shared_array.sv                       testbench (weight-masked shared-column array)
-#   ../../protected_designs/sim/tb_func_wmask_shared.sv     functional check vs baseline array (make func)
-#   ./build ./traces ./out                                generated
-#
-# Outputs
-#   out/tvla_outputs/<mult>_multiplier/tvla_<target>/              first-order plots (+ summary.csv)
-#   out/second_order_tvla_outputs/<mult>_multiplier/tvla_<target>/ second-order plots (+ tvla2_summary.csv)
-#   out/adla_outputs/<mult>_multiplier/tvla_<target>/              ADLA plots (+ adla_summary.csv)
-#   <mult> = wt_masked | act_masked | act_wt_masked
-#   For the PE / array the directory is act_masked_pe/ or act_masked_array<R>x<C>/
-#   (no "_multiplier" suffix), with the same tvla_act/ sub-folder.
-#
-# ---------------------------------------------------------------------
-# Pick the design with DUT=
-#   DUT=masked_mult      weight-masked multiplier      (TARGET is wt)
-#   DUT=masked_act_mult  activation-masked only        (TARGET is act)
-#   DUT=masked_mult_aw   activation + weight masked    (TARGET=act default, or wt)
-#   DUT=masked_act_pe    activation-masked PE          (TARGET is act; exhaustive)
-#   DUT=masked_act_array activation-masked ROWSxCOLS array (TARGET=act default, or row0)
-#                        ROWS=5 COLS=5; N is the number of traces and is YOURS to pick
-#   DUT=actlink_masked_array  array of baseline (unmasked) PEs, masking only on the
-#                        activation links inside the array (TARGET=act default, or row0)
-#   DUT=wmask_shared_array  weight-masked array: one SW-bit share per PE, a shared
-#                        random-weight shadow column, recombination at the column
-#                        outputs (TARGET=wt default, or row0). N default 2000.
-#                        make func DUT=wmask_shared_array  -> cycle-exact check vs baseline
-#   e.g.  make all DUT=masked_mult_aw TARGET=act
-#
-# Recommended order:
-#   make check
-#   make tvla2_selftest          second-order script on synthetic data
-#   make null                    first-order null test   (must PASS)
-#   make tvla                    first-order fixed vs random
-#   make tvla2_null              second-order null test  (must PASS)
-#   make tvla2                   second-order fixed vs random
-#   make biv_all                 BIVARIATE second order: shared-mask array + complete
-#                                accelerator, random and fixed activations (section below)
-#   make maskoff                 sanity: masking OFF, first order MUST detect
-#   make adla_null / make adla   ADLA (reuses the TVLA datasets, needs null / tvla first)
-#
-#   make main                    tvla + tvla2 + adla only (no null tests, no maskoff)
-#   make all                     everything above in that order
-#
-# ---------------------------------------------------------------------
-# COMPLETE ACCELERATOR (weights as the secret) -- protected_designs/complete_accelerator
-#   make acc_all    func_acc, then acc_random, then acc_fixed, in one command
-#                   (stops at the first failure); knobs ACC_TRACES, ACC_NRQ as below
-#   make func_acc   every functional bench (also: make latency)
-#   make acc_random four builds (unprotected, arr, rq, both), ACTS=random,
-#                   ACC_TRACES=10000 each: 1st-order TVLA, 2nd-order TVLA, ADLA
-#   make acc_fixed  same, ACTS=fixed (attacker knows and fixes the inputs), DUMP_TAIL=1
-#                   plots: ./out/{tvla_outputs,second_order_tvla_outputs,adla_outputs}/
-#                          complete_accelerator_<build>_<acts>/
-#   make acc_build ABUILD=<build> ACTS=<acts>   one build (details at the section below)
-#   make requant_tvla  stand-alone masked requantizer: 1st-order TVLA,
-#                   2nd-order TVLA and ADLA on acc_in (one dataset):
-#                     ./out/tvla_outputs/requantize_masked/tvla_act/...t-statistic.png
-#                   knobs: RQ_N=2000 traces, RQ_MASK_OFF=1 (sanity control)
-#   make requant_2nd_adla  2nd-order TVLA + ADLA only, reusing the existing
-#                   traces/requantize_masked_act.npz (no new simulation)
-#   make shuffle_func  shuffled (unmasked) requantizer, functional check vs
-#                   requantize + latency + shuffle statistics
-#                   (protected_designs/source/requantize_shuffled.sv,
-#                    protected_designs/sim/tb_func_requantize_shuffled.sv)
-#   make shuffle_tvla  shuffled requantizer: 1st-order TVLA, 2nd-order TVLA
-#                   and ADLA on acc_in (one dataset, SH_N=10000 traces):
-#                     ./out/{tvla_outputs,second_order_tvla_outputs,adla_outputs}/
-#                       requantize_shuffled/tvla_act/
-#                   knobs: SH_N=10000, SH_OFF=1 (same hardware, shuffling off:
-#                   the comparison run), SH_INORDER=0 (default: results
-#                   leave unordered with a slot index; folder
-#                   requantize_shuffled_ooo) or SH_INORDER=1 (results put
-#                   back in arrival order; folder requantize_shuffled)
-#   make shuffle_2nd_adla  2nd-order TVLA + ADLA only, reusing the existing
-#                   shuffled-requantizer dataset (same SH_OFF / SH_INORDER)
-#   make shuffle_cpa   does shuffling lower the CORRELATION per cycle?
-#                   simulates SH_N traces with the value / issue-order log,
-#                   then correlates the power at every cycle with each value
-#                   in ARRIVAL order (attacker's view) and in the true ISSUE
-#                   order, for four leakage models (bit count of acc+bias /
-#                   of the product, and bit CHANGES from the previous value
-#                   for both: hd_acc, hd_prod). Plots + per-cycle tables in
-#                     ./out/cpa_outputs/<requantize_shuffled[_ooo]>/tvla_act/
-#   make shuffle_cpa_only  same analysis, no new simulation (reuses the npz and
-#                   _values.csv of the last run); SH_MODELS="hd_acc hd_prod"
-#   Knobs: ACC_TRACES=10000 traces per build, ACC_NRQ=1, ACC_DOM_REG=1 (0 = low-latency
-#          requantizer), ACC_KEEP_VCD=0 (requant/shuffle targets), FUNC_NTEST=100, LAT_NBURST=300
-# ---------------------------------------------------------------------
-# Knobs
-#   N=           traces. Default is per DUT: 131072 for the multipliers and
-#                masked_act_pe, 2000 for masked_act_array (sampled, not
-#                exhaustive). Always overridable, e.g. make all DUT=masked_act_array N=10000
-#                131072 (multiplier/PE). 131072 = exhaustive: random group covers all
-#                256 x 256 (weight, activation) pairs once; fixed group
-#                covers every activation 256 times. Smaller N = random
-#                subset (e.g. N=20000 for a quick run).
-#   SEED=1
-#   FIXED_W=-77  fixed-group weight     (signed decimal, TARGET=wt)
-#   FIXED_A=93   fixed-group activation (signed decimal, TARGET=act)
-#   REPEATS=20   subsets per point in a TTD sweep
-#   ROWS=5 COLS=5  array geometry (DUT=masked_act_array)
-#   KEEP_VCD=1   set 0 to delete each .vcd once its .npz exists (the exhaustive PE
-#                VCD is ~6 GB per dataset)
-#   PERM=500     label permutations for the ADLA threshold
-#   TTD=1        set TTD=0 to skip the TTD sweep (it is the slow part
-#                of the analysis at N=131072)
-#
-# Disk: the exhaustive VCD is several hundred MB.
-# =====================================================================
+# Side-channel assessment of the protected designs; run from this directory.
+# Targets, DUTs and knobs are described in README.md.
 
 IVERILOG ?= iverilog
 VVP      ?= vvp
 PY       ?= python3
 
-# ---------------------------------------------------------------------
-# Paths. Everything that lives OUTSIDE this folder is absolute, derived
-# from where this Makefile sits, so the repo can be cloned anywhere.
-#   HERE = security_analyses/protected     ROOT = repo root
-# Outputs (build/ traces/ out/) stay relative to HERE; the guard below
-# makes sure make always runs from HERE (or via make -C <this folder>).
-# ---------------------------------------------------------------------
+# Paths outside this folder are absolute, derived from the location of this Makefile.
+# Outputs (build/ traces/ out/) stay relative to HERE.
 HERE     := $(patsubst %/,%,$(abspath $(dir $(lastword $(MAKEFILE_LIST)))))
 ROOT     := $(abspath $(HERE)/../..)
 ifneq ($(patsubst %/,%,$(abspath $(CURDIR))),$(HERE))
@@ -295,9 +160,7 @@ check:
 build: dirs
 	$(IVERILOG) $(IVFLAGS) $(PARAMS) -o $(VVPF) $(SRCS) $(TBF)
 
-# ---------------------------------------------------------------------
 # First-order TVLA. Null test first, always.
-# ---------------------------------------------------------------------
 null: build
 	$(VVP) $(VVPF) +NTRACES=$(N) +SEED=$(SEED) +MODE=null +TVLA_TARGET=$(TARGET) \
 	       $(FIXARGS) +TAG=$(SUF)_$(TARGET)_null +OUTDIR=$(TR)
@@ -318,10 +181,7 @@ tvla: build
 	       --csv  $(ABS)/$(OUT_T1)/summary.csv
 	@$(call NAME,$(ABS)/$(P1))
 
-# ---------------------------------------------------------------------
-# Second-order TVLA. Reuses the first-order datasets (run null / tvla
-# first). Univariate: both share datapaths switch in the same cycle.
-# ---------------------------------------------------------------------
+# Second-order TVLA (univariate) on the first-order datasets: run null / tvla first.
 tvla2_selftest:
 	$(PY) $(SCRIPTS)/run_tvla_second_order.py --self-test
 
@@ -336,10 +196,8 @@ tvla2: dirs
 	       --csv  $(OUT_T2)/tvla2_summary.csv
 	@$(call NAME,$(P2))
 
-# ---------------------------------------------------------------------
 # ADLA (Anderson-Darling). Reuses the first-order datasets (run null /
 # tvla first); no re-simulation.
-# ---------------------------------------------------------------------
 adla_null: dirs
 	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(ABS)/$(TR)/$(SUF)_$(TARGET)_null.npz \
 	       --null --perm $(PERM)
@@ -351,11 +209,7 @@ adla: dirs
 	       --csv  $(ABS)/$(OUT_AD)/adla_summary.csv
 	@$(call NAME_AD,$(ABS)/$(PA))
 
-# ---------------------------------------------------------------------
-# Sanity control: masking OFF (m = 0, r = 0). First-order TVLA MUST
-# detect here; if it does not, the setup cannot see the secret's leakage and
-# the masked result above means nothing.
-# ---------------------------------------------------------------------
+# Control: with masking off, first-order TVLA MUST detect a leak.
 maskoff: build
 	$(VVP) $(VVPF) +NTRACES=$(N) +SEED=$(SEED) +MODE=tvla +TVLA_TARGET=$(TARGET) \
 	       $(FIXARGS) +MASK_OFF=1 +TAG=$(SUF)_$(TARGET)_maskoff +OUTDIR=$(TR)
@@ -369,10 +223,7 @@ maskoff: build
 	       --csv  $(ABS)/$(OUT_T1)/summary.csv
 	@$(call NAME,$(ABS)/$(P1_OFF))
 
-# ---------------------------------------------------------------------
-# Functional check (DUT=wmask_shared_array only): baseline array and masked
-# array side by side, psum/valid/act compared every cycle, mask_en=1 and 0.
-# ---------------------------------------------------------------------
+# Functional check (DUT=wmask_shared_array): baseline vs masked array, compared every cycle.
 FUNC_TB  := $(SIM_P)/tb_func_wmask_shared.sv
 FUNC_SRCS := $(SRC)/multiplier.sv $(SRC)/processing_element.sv $(SRC)/systolic_array.sv \
              $(RTL_P)/systolic_array_wmask_shared.sv
@@ -404,38 +255,9 @@ main:
 clean:
 	rm -rf $(BUILD) $(TR) $(OUT_T1) $(OUT_T2) $(OUT_AD)
 
-# =====================================================================
-# Complete accelerator, weights as the secret: four builds, two attacker
-# models. All RTL and the functional / TVLA testbenches live in
-# protected_designs/complete_accelerator/ (5x5 array, WAVES = 4).
-#
-#   make func_acc      every functional bench (prints PASS/FAIL, latency,
-#                      throughput): tb_accel_func (both / rq-only / arr-only,
-#                      rq and both for NRQ = 1 2 5), tb_requant_latency,
-#                      tb_func_wmask_shared (accelerator copies of the arrays)
-#   make acc_random    ACTS=random (new random activations every trace, both
-#                      groups), DUMP_TAIL=0, all four builds
-#   make acc_fixed     ACTS=fixed (one activation tile drawn once, used in every
-#                      trace of both groups: the attacker knows and fixes the
-#                      inputs), DUMP_TAIL=1, all four builds
-#   make acc_build ABUILD=unprotected|arr|rq|both ACTS=random|fixed   one build
-#
-# Capture window: from the start pulse (weight load included) until the design is
-# back to idle, measured per build (94 / 100 / 137 / 143 cycles at NRQ = 1).
-# Each build: one simulation of ACC_TRACES traces -> power proxy (npz) ->
-# VCD deleted -> capture-window check (last 3 captured cycles idle, else the
-# make stops) -> 1st-order TVLA, 2nd-order TVLA, ADLA on the same dataset.
-# Only the t-statistic and adla__statistic plots are kept:
-#   out/tvla_outputs/complete_accelerator_<build>_<acts>/              ..._1st-order__t-statistic.png
-#   out/second_order_tvla_outputs/complete_accelerator_<build>_<acts>/ ..._2nd-order__t-statistic.png
-#   out/adla_outputs/complete_accelerator_<build>_<acts>/              ..._adla__statistic.png
-# Knobs: ACC_TRACES=10000  ACC_NRQ=1 (shared masked requantizer cores in the
-#        rq / both builds)  ACC_DOM_REG=1  SEED=1  PERM=500
-#        ARM=0..3  SALT=0 (RNG experiment compile-time settings)
-#        DUMP_TAIL (default 1 for ACTS=fixed, 0 for ACTS=random)
-#        FUNC_NTEST=100 LAT_NBURST=300 NTILES=200
-# =====================================================================
-ACC_DIR      := $(ROOT)/protected_designs/complete_accelerator
+# Complete accelerator, weights as the secret: builds unprotected | arr | rq | both,
+# ACTS=random | fixed. RTL: protected_designs/complete_accelerator/shared_mask.
+ACC_DIR      := $(ROOT)/protected_designs/complete_accelerator/shared_mask
 ACC_TRACES   ?= 10000
 ACC_NRQ      ?= 1
 ACC_DOM_REG  ?= 1
@@ -463,17 +285,16 @@ ACC_TB_TVLA := $(ACC_DIR)/tb_tvla_accelerator.sv
 # per-build sources / defines / parameters
 BSRC_unprotected := $(ACC_UNP)
 BSRC_arr  := $(ACC_DIR)/systolic_array_wmask_shared.sv $(ACC_DIR)/partial_sum_accumulators.sv \
-             $(ACC_DIR)/requantization_block.sv $(ACC_DIR)/top_protected_arr_only.sv
+             $(ACC_DIR)/requantization_block.sv $(ACC_DIR)/masking_gadgets.sv \
+             $(ACC_DIR)/top_protected_arr_only.sv
 BSRC_rq   := $(ACC_DIR)/processing_element.sv $(ACC_DIR)/systolic_array.sv \
              $(ACC_DIR)/partial_sum_accumulators.sv $(ACC_DIR)/masking_gadgets.sv \
              $(ACC_DIR)/requantize_masked.sv $(ACC_DIR)/rq_share_server.sv $(ACC_DIR)/top_protected_rq_only.sv
 BSRC_both := $(ACC_DIR)/systolic_array_wmask_shared.sv $(ACC_DIR)/systolic_array_wmask_shares.sv \
              $(ACC_DIR)/psum_accum_masked.sv $(ACC_DIR)/masking_gadgets.sv $(ACC_DIR)/requantize_masked.sv \
              $(ACC_DIR)/rq_share_server.sv $(ACC_DIR)/top_protected.sv
-# One parameter set for every accelerator build and bench (fair comparison):
-# the same values are passed explicitly to all four builds, so a changed RTL or
-# testbench default cannot make the builds diverge. Fixed by the brief (5x5,
-# WAVES=4); ACCW = 2N + clog2(ROWS) = 19 in all builds.
+# One explicit parameter set for every build and bench, so defaults cannot diverge.
+# ACCW = 2N + clog2(ROWS) = 19.
 ACC_N    := 8
 ACC_ROWS := 5
 ACC_COLS := 5
@@ -574,14 +395,17 @@ acc_list:
 
 # ---- one build, one attacker model ----
 BNAME := complete_accelerator_$(ABUILD)_$(ACTS)
+BSHORT := $(ABUILD)_$(ACTS)
 BTR   := $(HERE)/traces
 BTAG  := $(BNAME)
 BOUT1 := $(HERE)/out/tvla_outputs/$(BNAME)
 BOUT2 := $(HERE)/out/second_order_tvla_outputs/$(BNAME)
 BOUTA := $(HERE)/out/adla_outputs/$(BNAME)
-BPFX1 := $(BOUT1)/$(BNAME)__target-wt__1st-order
-BPFX2 := $(BOUT2)/$(BNAME)__target-wt__2nd-order
-BPFXA := $(BOUTA)/$(BNAME)__target-wt
+BPFX1 := $(BOUT1)/$(BSHORT)
+BPFX2 := $(BOUT2)/$(BSHORT)
+BPFXA := $(BOUTA)/$(BSHORT)
+# <prefix>_t.png -> <prefix>_<name>.png (skipped if matplotlib is missing)
+SHORT_T = if [ -f $(1)_t.png ]; then mv -f $(1)_t.png $(1)_$(2).png; fi
 acc_build:
 	@test -n "$(filter unprotected arr rq both,$(ABUILD))" || { echo "  [FAIL] ABUILD=$(ABUILD): use unprotected, arr, rq or both"; exit 1; }
 	@test -n "$(filter random fixed,$(ACTS))" || { echo "  [FAIL] ACTS=$(ACTS): use random or fixed"; exit 1; }
@@ -601,19 +425,18 @@ acc_build:
 	$(PY) $(HERE)/$(SCRIPTS)/check_capture_idle.py --npz $(BTR)/$(BTAG).npz --idle 3
 	@# ---- 1st-order TVLA ----
 	cd $(USCRIPTS) && $(PY) run_tvla.py --npz $(BTR)/$(BTAG).npz \
-	       --plot $(BPFX1)_ --csv $(BTR)/$(BTAG)_summary.csv
-	@$(call NAME,$(BPFX1))
-	@find $(BOUT1) -type f -name '*.png' ! -name '*t-statistic.png' -delete
+	       --plot $(BPFX1) --csv $(BTR)/$(BTAG)_summary.csv
+	@$(call SHORT_T,$(BPFX1),tvla1)
+	@find $(BOUT1) -type f -name '*.png' ! -name '*_tvla1.png' -delete
 	@# ---- 2nd-order TVLA (same dataset) ----
 	$(PY) $(HERE)/$(SCRIPTS)/run_tvla_second_order.py --npz $(BTR)/$(BTAG).npz --compare \
 	       --plot $(BPFX2) --csv $(BTR)/$(BTAG)_tvla2.csv
-	@$(call NAME,$(BPFX2))
-	@find $(BOUT2) -type f -name '*.png' ! -name '*t-statistic.png' -delete
+	@$(call SHORT_T,$(BPFX2),tvla2)
+	@find $(BOUT2) -type f -name '*.png' ! -name '*_tvla2.png' -delete
 	@# ---- ADLA (same dataset) ----
 	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(BTR)/$(BTAG).npz --compare --perm $(PERM) \
 	       --plot $(BPFXA) --csv $(BTR)/$(BTAG)_adla.csv
-	@$(call NAME_AD,$(BPFXA))
-	@find $(BOUTA) -type f -name '*.png' ! -name '*adla__statistic.png' -delete
+	@find $(BOUTA) -type f -name '*.png' ! -name '*_adla.png' -delete
 	@rm -f $(BTR)/$(BTAG)_summary.csv $(BTR)/$(BTAG)_tvla2.csv $(BTR)/$(BTAG)_adla.csv
 
 # ---- detection-sensitivity calibration (synthetic leak planted in existing traces) ----
@@ -622,6 +445,8 @@ SENS_OUT    := $(HERE)/out/sensitivity_outputs/$(BNAME)
 SENS_REF    := $(BTR)/complete_accelerator_unprotected_$(ACTS).npz
 SENS_PROXY  ?= P_tot,P_reg,P_comb
 SENS_TRIALS ?= 200
+# traces per group (5000 = 10000 traces in total)
+SENS_N      ?= 5000
 SENS_CYCLES ?=
 # both attacker models (fixed and random activations) in one go
 acc_sensitivity_all:
@@ -633,23 +458,12 @@ acc_sensitivity:
 	@mkdir -p $(SENS_OUT)
 	$(PY) $(HERE)/$(SCRIPTS)/calibrate_sensitivity.py --self-test
 	$(PY) $(HERE)/$(SCRIPTS)/calibrate_sensitivity.py --npz $(BTR)/$(BTAG).npz --out $(SENS_OUT) \
-	       --proxies $(SENS_PROXY) --trials $(SENS_TRIALS) --seed $(SEED) \
+	       --proxies $(SENS_PROXY) --trials $(SENS_TRIALS) --n $(SENS_N) --seed $(SEED) \
 	       $(if $(SENS_CYCLES),--cycles $(SENS_CYCLES)) $(if $(wildcard $(SENS_REF)),--ref $(SENS_REF)) \
-	       | tee $(SENS_OUT)/$(BNAME)__sensitivity_log.txt
+	       | tee $(SENS_OUT)/$(BSHORT)_sens_log.txt
 
-# =====================================================================
-# BIVARIATE second-order TVLA (two shares leaking in DIFFERENT cycles)
-#   make arr_biv ACTS=random|fixed   shared-mask array (DUT=wmask_shared_array):
-#        new dataset of BIV_N traces with the shadow column dumped (+DUMP_SHADOW=1,
-#        both shares in the traces); 1st order + univariate + bivariate 2nd order
-#   make acc_biv ABUILD=both ACTS=random|fixed   complete accelerator: bivariate on
-#        the existing traces/complete_accelerator_<build>_<acts>.npz (no new simulation)
-#   make arr_biv_all / acc_biv_all   both activation cases;  make biv_all   all four
-#   make biv_full BIV_N=40000   array AND complete accelerator both simulated at BIV_N traces
-#   knobs: BIV_N=10000 traces (array), BIV_PERM=100 label shuffles for the null,
-#          BIV_MAXLAG= (empty = every pair of cycles)
-#   plots: out/second_order_tvla_outputs/<design>/...__bivariate__{t-heatmap,max-t-per-cycle}.png
-# =====================================================================
+# Bivariate second-order TVLA: arr_biv simulates the array,
+# acc_biv reuses the existing complete-accelerator traces.
 BIV_N    ?= 10000
 BIV_PERM ?= 100
 BIV_MAXLAG ?=
@@ -674,7 +488,7 @@ acc_biv:
 	@test -f $(BTR)/$(BTAG).npz || { echo "  [FAIL] $(BTR)/$(BTAG).npz missing -- run 'make acc_build ABUILD=$(ABUILD) ACTS=$(ACTS)' first"; exit 1; }
 	@mkdir -p $(BOUT2)
 	$(PY) $(HERE)/$(SCRIPTS)/run_tvla_second_order.py --npz $(BTR)/$(BTAG).npz --no-univariate $(BIV_ARGS) \
-	       --biv-plot $(BPFX2) --csv $(BOUT2)/$(BNAME)__bivariate.csv
+	       --biv-plot $(BPFX2) --csv $(BOUT2)/$(BSHORT)_biv.csv
 
 arr_biv_all:
 	@for a in random fixed; do $(MAKE) --no-print-directory arr_biv ACTS=$$a || exit 1; done
@@ -696,10 +510,7 @@ biv_full:
 	  $(MAKE) --no-print-directory acc_build ABUILD=$(ABUILD) ACTS=$$a ACC_TRACES=$(BIV_N) || exit 1; \
 	  $(MAKE) --no-print-directory acc_biv ABUILD=$(ABUILD) ACTS=$$a || exit 1; done
 
-# =====================================================================
-# Stand-alone masked requantizer TVLA (fixed vs random acc_in),
-# t-statistic plot only -> security_analyses/protected/out/tvla_outputs/
-# =====================================================================
+# Stand-alone masked requantizer: TVLA (fixed vs random acc_in), 2nd order and ADLA.
 RQ_N        ?= 2000
 RQ_MASK_OFF ?= 0
 RQ_TB    := $(TB)/tb_tvla_requantize_masked.sv
@@ -757,13 +568,7 @@ requant_2nd_adla:
 	@rm -f $(RQ_TR)/$(RQ_TAG)_tvla2.csv $(RQ_TR)/$(RQ_TAG)_adla.csv
 	@echo "plots:" && ls -1 $(RQ_PFX2)__t-statistic.png $(RQ_PFXA)__adla__statistic.png
 
-# =====================================================================
-# Shuffled (unmasked) requantizer -- protected_designs/source/
-#   make shuffle_func        functional check + latency + shuffle statistics
-#   make shuffle_tvla        1st-order TVLA, 2nd-order TVLA, ADLA (SH_N traces)
-#   make shuffle_2nd_adla    2nd-order TVLA + ADLA on the existing dataset
-# Knobs: SH_N=10000  SH_OFF=0|1  SH_INORDER=0|1 (default 0)  SH_NTEST=300
-# =====================================================================
+# Shuffled (unmasked) requantizer: shuffle_func, shuffle_tvla, shuffle_2nd_adla, shuffle_cpa.
 SH_N       ?= 10000
 SH_OFF     ?= 0
 SH_INORDER ?= 0

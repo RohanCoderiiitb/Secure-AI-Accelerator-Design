@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
-"""
-check_gls.py -- the 'make check' verdict. Reads build/<BUILD>/check/:
-  rtl.outputs.csv / zd.outputs.csv / sdf.outputs.csv   accelerator outputs
-  zd.npz / sdf.npz                                     power traces
-PASS needs:
-  1. gate-level outputs == RTL outputs (zero delay AND with SDF)
-  2. functional energy P_func: SDF run == zero-delay run
-     (delays may only change WHEN nets switch, never WHAT they end up at;
-      a mismatch = timing violation or a broken SDF annotation)
-  3. zero-delay run has no glitch energy, SDF run has some
-  4. every SDF entry was applied (no "SDF WARNING" in the SDF run's log)
-"""
+"""Verdict of 'make check': gate-level outputs equal RTL, P_func is unchanged by delays,
+and glitch energy is zero without delays and positive with SDF."""
 import os
 import sys
 

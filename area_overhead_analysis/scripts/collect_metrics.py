@@ -1,12 +1,6 @@
 #!/usr/bin/env python3
-"""Collect post-route area / timing metrics for every design under results/
-and write results/area_results.csv plus results/area_tables.md.
-
-All area numbers are POST-ROUTE standard-cell area (um^2) read from the routed
-OpenROAD database: logic + flops + timing-repair buffers + CTS buffers + tap
-cells + tie cells. Filler cells are excluded. Post-synthesis (Yosys) area is
-kept as a secondary column only to show how much the physical flow adds.
-"""
+"""Collect post-route area / timing metrics from results/ into area_results.csv and area_tables.md.
+Areas are post-route standard-cell areas (um^2), fillers excluded."""
 import csv
 import re
 from pathlib import Path
@@ -86,12 +80,8 @@ def main():
     if missing:
         print("WARNING: no post-route metrics for:", ", ".join(missing))
 
-    # Area split used throughout the report:
-    #   reg   = flip-flops
-    #   comb  = all combinational cells (logic + buffers/inverters)
-    #   other = clock-tree buffers + tap + tie cells
-    #   total = reg + comb + other   (= total post-route std-cell area)
-    #   die   = total die (chip) area at the common 50 % utilisation target
+    # reg = flip-flops, comb = logic + buffers, other = clock tree + tap + tie cells
+    # total = reg + comb + other; die = chip area at 50 % target utilisation
     def split(m):
         reg = m["area_seq"]
         comb = m["area_comb"] + m["area_bufinv"]

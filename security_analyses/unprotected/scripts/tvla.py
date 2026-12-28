@@ -1,53 +1,16 @@
 #!/usr/bin/env python3
-"""
-tvla.py -- Welch's t-test leakage assessment on power-proxy traces.
-
-Implements the fixed-vs-random test from the proposal:
-
-        t = (mu_F - mu_R) / sqrt( s_F^2/n_F + s_R^2/n_R )
-
-evaluated independently at every time sample, with the |t| > 4.5
-detection threshold. 4.5 corresponds to a two-tailed p < 1e-5 and is
-the conventional Goodwill et al. threshold; note it is a per-sample
-threshold, so with T samples the family-wise false-positive rate is
-approximately T * 1e-5. Use --bonferroni to raise the threshold
-accordingly, which matters once T gets into the hundreds.
-
-Three things here are not optional decoration:
-
-1. NOISE INJECTION. An RTL toggle count is a noiseless observable. Real
-   measurements are not. Without added noise, TTD collapses to a handful
-   of traces and the number is meaningless. TTD is reported as a
-   FUNCTION OF SNR, never as a single figure.
-
-2. THE NULL TEST. Fixed-vs-fixed must be run through this exact same
-   code path and must stay below threshold. If it does not, the
-   detection is an artefact of the capture infrastructure, not of the
-   design. Never report a fixed-vs-random result whose matching null
-   test was not run.
-
-3. HALF-SPLIT CONFIRMATION. A sample is only accepted as leaking if
-   both independent halves of the dataset exceed threshold there with
-   the same sign. This suppresses the isolated per-sample excursions
-   that a raw max|t| criterion happily reports as leakage.
-"""
+"""Fixed-vs-random Welch t-test on power-proxy traces, |t| > 4.5, confirmed on both half datasets.
+Method: security_analyses/docs/SCRIPT_NOTES.md."""
 
 import numpy as np
 
 THRESHOLD = 4.5
 
 
-# ---------------------------------------------------------------------
 # Core statistic
-# ---------------------------------------------------------------------
 def welch_t(A, B):
-    """
-    Per-sample Welch t-statistic between two trace populations.
-
-    A : (nA, T) fixed group
-    B : (nB, T) random group
-    returns (t, dof), each length T.
-    """
+    """Per-sample Welch t between A (nA, T) fixed and B (nB, T) random.
+    Returns (t, dof), each of length T."""
     A = np.asarray(A, dtype=np.float64)
     B = np.asarray(B, dtype=np.float64)
     nA, nB = A.shape[0], B.shape[0]
@@ -85,27 +48,15 @@ def threshold_for(T, bonferroni=False, base=THRESHOLD):
     return float(abs(norm.ppf(alpha / 2.0)))
 
 
-# ---------------------------------------------------------------------
 # Noise
-# ---------------------------------------------------------------------
 def signal_power(P):
-    """
-    Mean over time samples of the across-trace variance. This is the
-    data-dependent component -- the part an attacker can actually use --
-    not the total variance of the trace, which is dominated by the
-    deterministic cycle-to-cycle shape.
-    """
+    """Mean over time of the across-trace variance, the data-dependent part an attacker can use."""
     return float(np.mean(P.var(axis=0, ddof=1)))
 
 
 def add_noise(P, snr, rng):
-    """
-    Additive white Gaussian noise at a specified SNR, where
-
-        SNR = mean_t Var_traces[P] / sigma_n^2
-
-    snr = None or np.inf leaves the traces untouched.
-    """
+    """Add white Gaussian noise at SNR = mean_t Var_traces[P] / sigma_n^2.
+    snr = None or inf leaves the traces untouched."""
     if snr is None or not np.isfinite(snr):
         return P
     sp = signal_power(P)
@@ -115,15 +66,9 @@ def add_noise(P, snr, rng):
     return P + rng.normal(0.0, sigma, size=P.shape)
 
 
-# ---------------------------------------------------------------------
 # Detection
-# ---------------------------------------------------------------------
 def detect(P, labels, thr=THRESHOLD, half_split=True):
-    """
-    Run the t-test and return a dict of results.
-
-    labels : 0 = fixed, 1 = random
-    """
+    """Run the t-test and return a dict of results; labels: 0 = fixed, 1 = random."""
     F = P[labels == 0]
     R = P[labels == 1]
     t, dof = welch_t(F, R)
@@ -156,23 +101,11 @@ def detect(P, labels, thr=THRESHOLD, half_split=True):
     }
 
 
-# ---------------------------------------------------------------------
 # Traces to detection
-# ---------------------------------------------------------------------
 def ttd(P, labels, snr=None, thr=THRESHOLD, n_grid=None, repeats=20,
         quantile=0.5, seed=0, half_split=True):
-    """
-    Smallest per-group trace count at which leakage is detected.
-
-    For each candidate n, `repeats` independent random subsets of n
-    traces per group are drawn, the test is run on each, and the result
-    is the `quantile` of the per-repeat detection outcome. A single
-    subset gives a number that swings by 2-3x between reruns, which is
-    why this is not done with one draw.
-
-    Returns (ttd, curve) where curve is a list of (n, detection_rate).
-    None means no detection at the largest n available.
-    """
+    """Smallest per-group trace count that detects the leak,
+    as the given quantile over `repeats` random subsets of each size."""
     rng = np.random.default_rng(seed)
     nF = int((labels == 0).sum())
     nR = int((labels == 1).sum())
@@ -219,38 +152,17 @@ def ttd_vs_snr(P, labels, snrs, thr=THRESHOLD, repeats=20, seed=0,
     return out
 
 
-# ---------------------------------------------------------------------
 # Null test
-# ---------------------------------------------------------------------
 def null_check(P, labels, thr=THRESHOLD, seed=0, n_shuffle=0):
-    """
-    Assess a fixed-vs-fixed dataset.
-
-    Passing means: max|t| stays under the threshold, and the fraction of
-    samples above it is consistent with the nominal 1e-5 per-sample false
-    positive rate.
-
-    n_shuffle > 0 additionally runs label permutations on the same data,
-    which gives an empirical null distribution of max|t|. That is a
-    stronger check than the single as-recorded split, and it is the one
-    to use when the null test is borderline.
-    """
+    """Assess a fixed-vs-fixed dataset: max|t| below threshold, no excess false positives.
+    n_shuffle > 0 adds a label-permutation null."""
     res = detect(P, labels, thr=thr, half_split=False)
     T = res["n_samples"]
     res["expected_false_positives"] = T * 1e-5
     res["pass"] = res["max_abs_t"] <= thr
 
-    # In noiseless RTL a correct null dataset has *identically zero*
-    # across-trace variance: the same inputs into a deterministic model
-    # give the same toggle counts every time. That degenerate t = 0 is
-    # not a weak result, it is the strongest possible statement that the
-    # inter-trace flush is complete and that no state carries over from
-    # whatever trace happened to precede this one. If the flush were too
-    # short, fixed traces would differ according to their predecessor and
-    # the variance would be non-zero.
-    #
-    # It does, however, mean the t-test itself has not been exercised.
-    # Re-run with noise injected to get a non-degenerate check.
+    # in noiseless RTL a correct null has exactly zero across-trace variance,
+    # so t = 0 everywhere is the strongest pass: report it as such
     res["zero_variance"] = bool(np.all(P.var(axis=0, ddof=1) == 0))
 
     if n_shuffle > 0:
@@ -267,9 +179,7 @@ def null_check(P, labels, thr=THRESHOLD, seed=0, n_shuffle=0):
     return res
 
 
-# ---------------------------------------------------------------------
 # Reporting
-# ---------------------------------------------------------------------
 def format_report(name, res):
     lines = []
     lines.append("  %-8s max|t| = %8.2f at cycle %-3d  "

@@ -1,53 +1,6 @@
 #!/usr/bin/env python3
-"""
-run_tvla_second_order.py -- univariate second-order TVLA on .npz traces.
-
-For a first-order masked design with both shares processed in PARALLEL
-(the weight-masked multiplier: two share datapaths switch in the same
-clock cycle), both shares land in the same time sample. The leakage is
-then in the VARIANCE of each sample, not its mean, so the standard
-univariate second-order preprocessing is used (Schneider & Moradi,
-CHES 2015):
-
-    for each group g separately, at every sample t:
-        y = (x - mean_g(t))^2
-    then the ordinary Welch t-test on y, |t| > 4.5.
-
-Centering uses each group's OWN mean. Using a pooled mean would let a
-first-order mean difference leak into the second-order statistic.
-
-Expected outcome for a correct 2-share design at Tier 0:
-    first-order  TVLA : no detection
-    second-order TVLA : detection  (a 2-share scheme is only first-order
-                        secure; seeing this confirms the masking is
-                        active and the analysis can see it)
-
-Noise for TTD is added to the RAW traces before preprocessing, which is
-what a real measurement does.
-
-BIVARIATE second order (--bivariate)
-    When the two shares switch in DIFFERENT cycles t1 and t2, no single
-    sample depends on the secret, so the univariate test above is blind.
-    The bivariate test combines the two samples (Schneider & Moradi,
-    CHES 2015, centered product):
-
-        for each group g separately, for every pair t1 < t2:
-            y = (x(t1) - mean_g(t1)) * (x(t2) - mean_g(t2))
-        then the ordinary Welch t-test on y, |t| > 4.5, half-split confirmed.
-
-    All pairs are tested (or only those with lag <= --max-lag). With ~T^2/2
-    pairs the per-pair 4.5 threshold is checked against an empirical
-    label-permutation null (--biv-perm), and --biv-bonferroni raises the
-    threshold for the number of pairs.
-
-Usage
-    python3 run_tvla_second_order.py --self-test
-    python3 run_tvla_second_order.py --npz X_null.npz --null
-    python3 run_tvla_second_order.py --npz X_wt.npz --compare --profile \
-        --ttd --plot ../out/second_order_tvla_outputs/X --csv .../summary.csv
-    python3 run_tvla_second_order.py --npz X_wt.npz --bivariate --no-univariate \
-        --biv-plot ../out/second_order_tvla_outputs/X --csv .../summary.csv
-"""
+"""Second-order TVLA on .npz traces: univariate (centred square) and bivariate (two-cycle product).
+Method: security_analyses/docs/SCRIPT_NOTES.md."""
 
 import argparse
 import csv
@@ -61,14 +14,13 @@ from statistics import NormalDist
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "unprotected", "scripts")))
 import tvla  # noqa: E402
+from plot_names import plot_title  # noqa: E402
 
 PROXIES = ("P_reg", "P_comb", "P_tot")
 DEFAULT_SNRS = [np.inf, 100.0, 10.0, 1.0, 0.1]
 
 
-# ---------------------------------------------------------------------
 # Preprocessing
-# ---------------------------------------------------------------------
 def centered_square(P, labels):
     """Per-group centering, then square. Returns a new array."""
     P = np.asarray(P, dtype=np.float64)
@@ -110,9 +62,7 @@ def ttd2(P, labels, snr, thr, repeats=20, seed=0, quantile=0.5):
     return found, curve
 
 
-# ---------------------------------------------------------------------
 # Bivariate (two-cycle) second order
-# ---------------------------------------------------------------------
 def _center_groups(P, labels):
     """Each group centered on its OWN mean (same rule as centered_square)."""
     P = np.asarray(P, dtype=np.float64)
@@ -120,9 +70,8 @@ def _center_groups(P, labels):
 
 
 def _pair_t(CF, CR):
-    """Welch t of the centered product for ALL pairs at once.
-    CF, CR: centered (n, T) matrices. mean(x1*x2) = X^T X / n and
-    E[(x1*x2)^2] = (X^2)^T (X^2) / n, so no (n, T, T) array is built."""
+    """Welch t of the centred product for all cycle pairs at once.
+    Uses X^T X and (X^2)^T (X^2), so no (n, T, T) array is built."""
     out = []
     for C in (CF, CR):
         n = C.shape[0]
@@ -147,8 +96,7 @@ def biv_threshold(n_pairs, bonferroni):
 
 def bivariate(P, labels, thr=None, min_lag=1, max_lag=None, bonferroni=False,
               n_perm=0, seed=0):
-    """Bivariate second-order TVLA over every pair (t1, t2), t1 < t2.
-    Returns the |t| matrix, the confirmed pairs (half-split, same sign)
+    """Second-order TVLA over every pair t1 < t2: |t| matrix, half-split confirmed pairs
     and, with n_perm > 0, the label-permutation null of max|t|."""
     P = np.asarray(P, dtype=np.float64)
     T = P.shape[1]
@@ -220,7 +168,7 @@ def format_biv(name, r):
     return s
 
 
-def biv_plots(prefix, rb_by, thr):
+def biv_plots(prefix, rb_by, thr, npz=""):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -270,10 +218,11 @@ def biv_plots(prefix, rb_by, thr):
         fig.colorbar(im, ax=ax, label="|t|")
         if over.any():
             ax.legend(fontsize=8 if big else 7, loc="upper left")
-    fig.suptitle("Bivariate second-order Welch t (centered product of two cycles), fixed vs random",
+    fig.suptitle(plot_title(npz, "2nd-order bivariate TVLA, |t| per cycle pair",
+                            "Bivariate second-order Welch t (centered product of two cycles), fixed vs random"),
                  fontsize=13 if big else 12)
     fig.tight_layout()
-    fig.savefig(prefix + "__bivariate__t-heatmap.png", dpi=140)
+    fig.savefig(prefix + "_biv_heatmap.png", dpi=140)
     plt.close(fig)
 
     # for each cycle: the strongest pair it takes part in
@@ -293,27 +242,18 @@ def biv_plots(prefix, rb_by, thr):
         ax.set_ylabel("max |t| (%s)" % p)
         ax.grid(alpha=0.3)
     axes[-1, 0].set_xlabel("clock cycle within capture window")
-    fig.suptitle("Bivariate second order: strongest pair each cycle takes part in")
+    fig.suptitle(plot_title(npz, "2nd-order bivariate TVLA, strongest pair per cycle",
+                            "Bivariate second order: strongest pair each cycle takes part in"))
     fig.tight_layout()
-    fig.savefig(prefix + "__bivariate__max-t-per-cycle.png", dpi=140)
+    fig.savefig(prefix + "_biv_maxt.png", dpi=140)
     plt.close(fig)
-    print("[plot] wrote %s__bivariate__{t-heatmap,max-t-per-cycle}.png" % prefix)
+    print("[plot] wrote %s_biv_{heatmap,maxt}.png" % prefix)
 
 
-# ---------------------------------------------------------------------
 # Self-test on synthetic 2-share leakage
-# ---------------------------------------------------------------------
 def self_test(seed=0):
-    """
-    Synthetic first-order masked leakage: secret x (8 bits), mask m.
-    Univariate: one sample = HW(m) + HW(x ^ m) + noise. The mean is 8
-    whatever x is, so first order must not detect; the variance depends
-    on HW(x), so second order must.
-    Bivariate: HW(m) in sample 0 and HW(x ^ m) in sample 1. Each sample
-    alone is independent of x, so first order and univariate second order
-    must not detect; their product (centered) depends on x, so the
-    bivariate test must, at the pair (0, 1).
-    """
+    """Synthetic 2-share leakage: first order must miss it, the univariate test must catch shares
+    in one sample, the bivariate test shares in samples (0, 1)."""
     rng = np.random.default_rng(seed)
     n = 20000
     hw = np.array([bin(v).count("1") for v in range(256)])
@@ -362,7 +302,7 @@ def self_test(seed=0):
 
 
 # ---------------------------------------------------------------------
-def do_plots(prefix, r1_by, r2_by, P2_by, labels, thr, ttd_by):
+def do_plots(prefix, r1_by, r2_by, P2_by, labels, thr, ttd_by, npz=""):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -382,7 +322,8 @@ def do_plots(prefix, r1_by, r2_by, P2_by, labels, thr, ttd_by):
         ax.grid(alpha=0.3)
         ax.legend(fontsize=7)
     np.atleast_1d(axes)[-1].set_xlabel("clock cycle within capture window")
-    fig.suptitle("Second-order (centered-squared) Welch t, fixed vs random")
+    fig.suptitle(plot_title(npz, "2nd-order univariate TVLA, Welch |t|",
+                            "Second-order (centered-squared) Welch t, fixed vs random"))
     fig.tight_layout()
     fig.savefig(prefix + "_t.png", dpi=140)
     plt.close(fig)
@@ -446,7 +387,7 @@ def main():
     ap.add_argument("--biv-perm", type=int, default=100,
                     help="bivariate: label shuffles for the empirical null of max|t| (0 = off)")
     ap.add_argument("--biv-plot", default=None,
-                    help="bivariate: plot prefix (writes <prefix>__bivariate__*.png)")
+                    help="bivariate: plot prefix (writes <prefix>_biv_{heatmap,maxt}.png)")
     args = ap.parse_args()
 
     if args.self_test:
@@ -515,7 +456,7 @@ def main():
         print("\n  %s" % ("No confirmed bivariate leakage." if okb else
                           "BIVARIATE LEAKAGE CONFIRMED at the pairs listed above."))
         if args.biv_plot:
-            biv_plots(args.biv_plot, rb_by, rb_by[PROXIES[0]]["threshold"])
+            biv_plots(args.biv_plot, rb_by, rb_by[PROXIES[0]]["threshold"], args.npz)
 
     if args.profile and r2_by and not args.null:
         for p in PROXIES:
@@ -542,7 +483,7 @@ def main():
                   % ("inf" if not np.isfinite(s) else "%g" % s, *cells))
 
     if args.plot and r2_by:
-        do_plots(args.plot, r1_by, r2_by, P2_by, labels, thr, ttd_by)
+        do_plots(args.plot, r1_by, r2_by, P2_by, labels, thr, ttd_by, args.npz)
 
     if args.csv:
         os.makedirs(os.path.dirname(os.path.abspath(args.csv)) or ".", exist_ok=True)

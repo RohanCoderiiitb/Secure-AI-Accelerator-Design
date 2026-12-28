@@ -14,7 +14,7 @@
 U=source
 P=protected_designs/source
 W=area_overhead_analysis/rtl
-X=protected_designs/complete_accelerator
+X=protected_designs/complete_accelerator/shared_mask
 
 # Full accelerators: NOT built by this flow any more. The four complete-
 # accelerator rows (acc_*) are the timing-closed builds from timing/ (100 MHz
