@@ -57,7 +57,7 @@ All commands from this folder (`security_analyses/gls_sdf`).
 
 ```bash
 # once
-make pdk                      # FreePDK45 (mflowgen) into pdk/freepdk-45nm
+make pdk                      # FreePDK45 (mflowgen) into <repo>/pdk/freepdk-45nm (skipped if already there)
 make selftest                 # does YOUR Icarus apply SDF delays correctly?
 
 # once per design build
@@ -171,7 +171,7 @@ the next. Registers vs combinational is decided by the cell driving the net
 | `KEEP_VCD` | 0 | 1 = write the VCD to disk and keep it (≈ 5 MB per trace!) |
 | `CHECK_N` | 2 | traces used by `make check` |
 | `CORE_UTIL` | 50 | OpenROAD floorplan utilisation (%) |
-| `PDK_DIR` | `pdk/freepdk-45nm` | where FreePDK45 is |
+| `PDK_DIR` | `<repo>/pdk/freepdk-45nm` | where FreePDK45 is (the repo-root kit, shared with `timing/`) |
 
 More knobs:
 

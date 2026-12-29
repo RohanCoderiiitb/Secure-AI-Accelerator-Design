@@ -191,5 +191,5 @@ smoke:
 	@cd $(HERE)/.. && tar cf - --exclude='*.zip' --exclude='*.npz' --exclude='*.vcd' --exclude='*.vvp' --exclude=old_results \
 	  --exclude=rerun_logs --exclude=traces --exclude=pdk source protected_designs security_analyses | tar xf - -C $(SMOKE)
 	@$(MAKE) --no-print-directory -C $(SMOKE)/security_analyses rerun JOBS=2 RTL_JOBS=$(RTL_JOBS) GL_N=8 RTL_N=200 SLOW_N=10 \
-	  BLOCK_N=200 SWEEP_SIZES="2 3" SENS_TRIALS=5 GLS_ARGS="CHECK_N=2 PDK_DIR=$(HERE)/gls_sdf/pdk/freepdk-45nm $(GLS_ARGS)"
+	  BLOCK_N=200 SWEEP_SIZES="2 3" SENS_TRIALS=5 GLS_ARGS="CHECK_N=2 PDK_DIR=$(abspath $(HERE)/../pdk/freepdk-45nm) $(GLS_ARGS)"
 	@echo "smoke run finished; $(SMOKE) can be deleted"

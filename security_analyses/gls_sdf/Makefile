@@ -59,7 +59,8 @@ ACC_DIR  := $(ROOT)/protected_designs/complete_accelerator/shared_mask
 UNP      := $(ROOT)/security_analyses/unprotected
 USCRIPTS := $(UNP)/scripts
 PSCRIPTS := $(ROOT)/security_analyses/protected/scripts
-PDK_DIR  ?= $(HERE)/pdk/freepdk-45nm
+# FreePDK45: the repo-root kit, shared with timing/
+PDK_DIR  ?= $(ROOT)/pdk/freepdk-45nm
 LIB      := $(PDK_DIR)/stdcells.lib
 CELL_V   := $(PDK_DIR)/stdcells.v
 TECH_LEF := $(PDK_DIR)/rtk-tech.lef
