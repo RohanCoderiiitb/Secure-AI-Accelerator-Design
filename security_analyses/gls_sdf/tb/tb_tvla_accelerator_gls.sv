@@ -102,8 +102,9 @@ module tb_tvla_accelerator_gls;
     flexnn_top_arr_masked #(.N(N), .ACCW(ACCW), .ARRAY_ROWS(ROWS), .ARRAY_COLS(COLS), .WAVES(WAVES),
                             .MW(MW), .SW(SW), .BW(BW), .POOL_LEN(POOL_LEN)) u_top (
 `else
+    // unmasked accelerator of source/
     flexnn_top #(.N(N), .ACCW(ACCW), .ARRAY_ROWS(ROWS), .ARRAY_COLS(COLS), .WAVES(WAVES),
-                 .MW(MW), .SW(SW), .BW(BW), .POOL_LEN(POOL_LEN)) u_top (
+                 .MW(MW), .SW(SW), .POOL_LEN(POOL_LEN)) u_top (
 `endif
         .clk(clk), .reset_n(reset_n), .start(start), .done(done), .array_compute_done(acd),
         .if_wr_en(if_wr_en), .if_wr_addr(if_wr_addr), .if_wr_data(if_wr_data),
@@ -157,6 +158,12 @@ module tb_tvla_accelerator_gls;
     always @(negedge clk) done_n = done;
     wire int_done = done_n;
   `ifdef INDEP
+    `define NO_PIN_REG
+  `endif
+  `ifdef UNMASKED
+    `define NO_PIN_REG
+  `endif
+  `ifdef NO_PIN_REG
     localparam DONE_LAG = 1;                  // this design has no output pin register
   `else
     localparam DONE_LAG = 2;
