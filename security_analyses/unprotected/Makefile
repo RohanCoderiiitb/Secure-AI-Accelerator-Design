@@ -33,7 +33,6 @@ TARGET   ?= act
 ROWS     ?= 5
 COLS     ?= 5
 REPEATS  ?= 20
-PERM     ?= 500
 ACT_MODE ?= 1
 WIN_LEN  ?= 8
 
@@ -145,7 +144,7 @@ endif
 
 VVPF := $(BUILD)/tb_$(SUF).vvp
 
-.PHONY: dirs build null tvla adla adla_null tvla2 tvla2_null tvla2_biv \
+.PHONY: adla_rerun dirs build null tvla adla adla_null tvla2 tvla2_null tvla2_biv \
         tvla2_selftest tvla2_all both allorders sweep act_all \
         qif qif_selftest qif_build qif_run qif_analyse qif_all \
         si si_analyse si_all \
@@ -202,14 +201,20 @@ tvla: build
 	       --plot ../$(OUT_T1)/$(SUF)_$(TARGET) \
 	       --csv ../$(OUT_T1)/summary.csv
 
+# Traces only (no TVLA plots), then ADLA: used by ../Makefile
+adla_rerun: build
+	bash $(SCRIPTS)/sim_to_npz.sh $(TR)/$(SUF)_$(TARGET) $(PY) $(VVP) $(VVPF) +NTRACES=$(N) +SEED=$(SEED) \
+	       +MODE=tvla +TVLA_TARGET=$(TARGET) $(VVP_EXTRA) +TAG=$(SUF)_$(TARGET)
+	$(MAKE) --no-print-directory adla DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS) ACT_MODE=$(ACT_MODE)
+
 # ADLA. Reuses the TVLA dataset -- no re-simulation.
 adla_null:
 	cd $(SCRIPTS) && $(PY) run_adla.py --npz ../$(TR)/$(SUF)_null.npz \
-	       --null --perm $(PERM)
+	       --null
 
 adla:
 	cd $(SCRIPTS) && $(PY) run_adla.py --npz ../$(TR)/$(SUF)_$(TARGET).npz \
-	       --compare --profile --perm $(PERM) \
+	       --compare --profile \
 	       --plot ../$(OUT_AD)/$(SUF)_$(TARGET) \
 	       --csv ../$(OUT_AD)/adla_summary.csv
 
@@ -248,11 +253,11 @@ tvla2_all:
 
 both: tvla
 	$(MAKE) --no-print-directory adla DUT=$(DUT) TARGET=$(TARGET) \
-	        ROWS=$(ROWS) COLS=$(COLS) ACT_MODE=$(ACT_MODE) PERM=$(PERM)
+	        ROWS=$(ROWS) COLS=$(COLS) ACT_MODE=$(ACT_MODE)
 
 allorders: tvla
 	$(MAKE) --no-print-directory adla  DUT=$(DUT) TARGET=$(TARGET) \
-	        ROWS=$(ROWS) COLS=$(COLS) ACT_MODE=$(ACT_MODE) PERM=$(PERM)
+	        ROWS=$(ROWS) COLS=$(COLS) ACT_MODE=$(ACT_MODE)
 	$(MAKE) --no-print-directory tvla2 DUT=$(DUT) TARGET=$(TARGET) \
 	        ROWS=$(ROWS) COLS=$(COLS) ACT_MODE=$(ACT_MODE)
 

@@ -404,11 +404,6 @@ def main():
     ap.add_argument("--progress", action="store_true")
     args = ap.parse_args()
 
-    hdr, rows = read_meta(args.meta)
-    print("[vcd] dut=%s mode=%s target=%s ntraces=%d capture=%s cycles"
-          % (hdr.get("dut"), hdr.get("mode"), hdr.get("tvla_target"),
-             len(rows), hdr.get("capture_cycles")))
-
     with _open_maybe_gz(args.vcd) as fh:
         ns_per_tick, vars_by_id, dropped_ids = parse_header(
             fh, scope_filter=args.scope, reg_regex=args.reg_regex,
@@ -428,6 +423,10 @@ def main():
         print("[vcd] WARNING: %d value changes for filtered-out ids"
               % stats["n_unknown_id"])
 
+    hdr, rows = read_meta(args.meta)           # after the VCD, which may be a live pipe
+    print("[vcd] dut=%s mode=%s target=%s ntraces=%d capture=%s cycles"
+          % (hdr.get("dut"), hdr.get("mode"), hdr.get("tvla_target"),
+             len(rows), hdr.get("capture_cycles")))
     (P_reg, P_comb, P_hw, labels, dropped, secret_id, secret_val,
      context_id, context_val) = build_matrices(
         times, reg_hd, comb_hd, hw_state, ns_per_tick, hdr, rows)

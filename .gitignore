@@ -13,3 +13,21 @@ security_analyses/protected/build/
 protected_designs/complete_accelerator/*/build/
 protected_designs/complete_accelerator/*/traces/
 protected_designs/shuffled_requantizer/build/
+
+# FreePDK45 kit (cloned separately into pdk/freepdk-45nm)
+/pdk/
+
+# Large, regenerable physical-design outputs of the timing flow. The small
+# reports and metrics (*.rpt, *_metrics.txt, scope_area.tsv) stay tracked.
+timing/results/**/*.odb
+timing/results/**/*.def
+timing/results/**/*.spef
+timing/results/**/netlist_*.v
+timing/results/**/flop_scopes.rtlil
+timing/results/**/yosys.log
+timing/results/**/modules.lst
+
+# Large simulation / trace files anywhere
+*.vvp
+*.vcd
+*.fst

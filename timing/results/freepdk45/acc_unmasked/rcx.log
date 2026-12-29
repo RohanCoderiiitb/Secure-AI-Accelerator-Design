@@ -1,0 +1,14 @@
+[INFO RCX-0431] Defined process_corner X with ext_model_index 0
+[INFO RCX-0029] Defined extraction corner X
+[WARNING RCX-0514] The ext_model_file option is deprecated. Use set_extraction_rules_file command instead.
+[INFO RCX-0435] Reading extraction model file /home/ihs24/Desktop/Secure-AI-Accelerator-Design/timing/pdk_extras/freepdk45_rcx_patterns.rules ...
+[INFO RCX-0436] RC segment generation flexnn_top (max_merge_res 50.0) ...
+[INFO RCX-0040] Final 149796 rc segments
+[INFO RCX-0439] Coupling Cap extraction flexnn_top ...
+[INFO RCX-0440] Coupling threshhold is 0.1000 fF, coupling capacitance less than 0.1000 fF will be grounded.
+[INFO RCX-0442] 17% of 235856 wires extracted
+[INFO RCX-0442] 47% of 235856 wires extracted
+[INFO RCX-0442] 67% of 235856 wires extracted
+[INFO RCX-0442] 100% of 235856 wires extracted
+[INFO RCX-0045] Extract 44209 nets, 189017 rsegs, 189017 caps, 350611 ccs
+[INFO RCX-0443] 44209 nets finished

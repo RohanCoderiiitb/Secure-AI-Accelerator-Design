@@ -1,0 +1,49 @@
+
+33. Printing statistics.
+
+=== flexnn_top ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+    42780        - wires
+    43139        - wire bits
+     5881        - public wires
+     6240        - public wire bits
+       23        - ports
+      382        - port bits
+    37629    6E+04 cells
+     2255  2399.32   AND2_X1
+      603   801.99   AND3_X1
+      156  248.976   AND4_X1
+        6   14.364   AOI211_X2
+     3629 3.86E+03   AOI21_X1
+      278  443.688   AOI221_X1
+       31   65.968   AOI222_X1
+      844  1122.52   AOI22_X1
+        5     3.99   BUF_X1
+     5180 2.34E+04   DFF_X1
+     1694  901.208   INV_X1
+        1    0.532   LOGIC0_X1
+     2088 3.89E+03   MUX2_X1
+     5493 4.38E+03   NAND2_X1
+      552  587.328   NAND3_X1
+      260    345.8   NAND4_X1
+     3630  2896.74   NOR2_X1
+      445   473.48   NOR3_X1
+      108   143.64   NOR4_X1
+        6   14.364   OAI211_X2
+     3193  3.4E+03   OAI21_X1
+       79  126.084   OAI221_X1
+        1    2.128   OAI222_X1
+      192   255.36   OAI22_X1
+       32   59.584   OAI33_X1
+     1482 1.58E+03   OR2_X1
+      307   408.31   OR3_X1
+        4    6.384   OR4_X1
+     2874 4.59E+03   XNOR2_X1
+     2201 3.51E+03   XOR2_X1
+
+   Chip area for module '\flexnn_top': 59952.144000
+     of which used for sequential elements: 23423.960000 (39.07%)
+

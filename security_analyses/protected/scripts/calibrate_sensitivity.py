@@ -12,6 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "unprotected", "scripts")))
 import tvla  # noqa: E402
+import adla  # noqa: E402
 from plot_names import plot_title, run_names  # noqa: E402
 
 THR = tvla.THRESHOLD
@@ -155,6 +156,126 @@ def curve(x, lab, model, n, levels, trials, seed, snr_sigma):
     return hits
 
 
+def whole_units(rng, size, shape, step):
+    """Planted size as whole toggles (step 1) whose mean is `size`; energies (step 0) are continuous."""
+    if not step:
+        return size
+    k = np.floor(size)
+    return k + (rng.random(shape) < size - k)
+
+
+def ad_curve(x, model, n, levels, trials, seed, step=0):
+    """ADLA detection counts, one test at 11.18 on all traces. Shuffling the labels removes any real
+    group difference; the leak is then added to the fixed group (A: mean shift, V: +-a)."""
+    x = np.asarray(x, dtype=np.float64)
+    hits = np.zeros(len(levels), dtype=int)
+    for li, lev in enumerate(levels):
+        rng = np.random.default_rng([seed, 777, ord(model), n, li])
+        for k in range(trials):
+            y = x[rng.permutation(x.size)[:2 * n]]
+            F, R = y[:n], y[n:]
+            if model == "A":
+                F = F + whole_units(rng, lev, n, step)
+            else:
+                a = np.floor(lev)                # whole toggles a or a+1 with E[a^2] = lev^2
+                a = a + (rng.random(n) < (lev**2 - a**2) / (2 * a + 1)) if step else lev
+                F = F + a * rng.choice((-1.0, 1.0), size=n)
+            hits[li] += int(adla.ad_statistic(F, R, seed=k)[0] > adla.TAU_A)
+    return hits
+
+
+def ad_plot(plt, res_t, res_ad, cyc, ylab="detection probability"):
+    """ADLA curves (orange) with the t-test curves of the same leaks (dashed), one column per cycle."""
+    fig, axes = plt.subplots(2, len(cyc), figsize=(5 * len(cyc), 8), squeeze=False)
+    for j, c in enumerate(cyc):
+        for i, (m, xk, xl, tname) in enumerate(
+                (("A", "dsig", "planted group-mean difference  Delta / sigma", "1st-order TVLA"),
+                 ("V", "vsig", "planted variance difference  a^2 / sigma^2", "2nd-order TVLA"))):
+            ax, r, rt = axes[i][j], res_ad.get((c, m)), res_t.get((c, m))
+            if r is None:
+                continue
+            ax.errorbar(r[xk], r["p"], yerr=[r["p"] - r["lo"], r["hi"] - r["p"]], marker="o", ms=3,
+                        lw=1.2, capsize=2, label="ADLA", color="darkorange")
+            if rt is not None:
+                ax.plot(rt[xk], rt["p"], ls="--", lw=1.0, color="gray", label=tname)
+            for y in (0.95, 0.05):
+                ax.axhline(y, color="k", lw=0.6, ls=":")
+            ax.set_xlabel(xl)
+            ax.set_ylabel(ylab)
+            ax.set_title("cycle %d, %s leak" % (c, "mean-shift" if m == "A" else "variance"), fontsize=10)
+            ax.set_ylim(-0.03, 1.03)
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=8)
+    return fig
+
+
+def adla_main(a):
+    """ADLA sensitivity of RTL (toggle-count) traces at all traces -> <tag>_sens_<proxy>_adla.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    d = np.load(a.npz, allow_pickle=True)
+    lab = d["labels"].astype(int)
+    n = int(min((lab == 0).sum(), (lab == 1).sum()))
+    run = os.path.basename(a.npz).replace(".npz", "")
+    tag = run_names(run)[0]
+    os.makedirs(a.out, exist_ok=True)
+    print("=" * 78)
+    print("ADLA SENSITIVITY  %s" % run)
+    print("  %d traces per group; leak when A^2 > %.2f; trials per point: %d; seed %d"
+          % (n, adla.TAU_A, a.trials, a.seed))
+    rows, summ = [], []
+    for proxy in [p.strip() for p in a.proxies.split(",") if p.strip()]:
+        P = d[proxy].astype(np.float64)
+        cyc = [int(c) for c in a.cycles.split(",")] if a.cycles else pick_cycles(P, lab)
+        rt, ra = {}, {}
+        print("-" * 78)
+        print("%s: planting cycles %s" % (proxy, cyc))
+        for c in cyc:
+            sig = float(neutralise(P[:, c], lab, 1).std(ddof=1))
+            if sig <= 0:
+                print("  cycle %d skipped: no spread" % c)
+                continue
+            x2 = neutralise(P[:, c], lab, 2)
+            xc = (x2 - x2.mean()) ** 2
+            dsig = np.linspace(0, (THR + 3.0) / np.sqrt(n / 4.0) * 1.25, a.levels)
+            vsig = np.linspace(0, (THR + 3.0) * np.sqrt(4 * xc.var() / n) / sig**2 * 1.3, a.levels)
+            for m, xs in (("A", dsig), ("V", vsig * 1.6)):
+                lev = dsig * sig if m == "A" else np.sqrt(vsig) * sig
+                h = curve(x2 if m == "V" else neutralise(P[:, c], lab, 1), lab, m, n, lev, a.trials, a.seed, 0.0)
+                rt[(c, m)] = {"dsig": dsig, "vsig": vsig, "p": h / a.trials}
+                lev = xs * sig if m == "A" else np.sqrt(xs) * sig
+                h = ad_curve(P[:, c], m, n, lev, a.trials, a.seed, step=1)
+                p = h / a.trials
+                lo, hi = wilson(h, a.trials)
+                ra[(c, m)] = {"dsig": xs, "vsig": xs, "p": p, "lo": lo, "hi": hi}
+                rows += [[proxy, c, mname(m), n, "%.6g" % lev[i], "%.6g" % xs[i], h[i], a.trials, "%.4f" % p[i],
+                          "%.4f" % lo[i], "%.4f" % hi[i]] for i in range(len(xs))]
+                x95 = delta95(xs, p)
+                size = x95 * sig**2 if m == "V" else x95 * sig
+                summ.append([proxy, c, mname(m), n, "%.4f" % sig, "%.2f" % P[:, c].mean(), "%.5f" % x95,
+                             "%.4f" % size, "%.4f" % p[0]])
+                print("  cycle %d, %-5s leak: caught 95 %% of the time at %s = %.4f (%.3f toggles%s); "
+                      "false alarm at 0: %.3f" % (c, mname(m), "a^2/sigma^2" if m == "V" else "Delta/sigma",
+                                                  x95, size, "^2" if m == "V" else "", p[0]), flush=True)
+        fig = ad_plot(plt, rt, ra, cyc)
+        fig.suptitle("%s\n%d traces (%d fixed + %d random)" % (plot_title(
+            run, "%s sensitivity: ADLA, same planted leaks (dashed = t-test)" % proxy), 2 * n, n, n), fontsize=11)
+        fig.tight_layout()
+        fig.savefig(os.path.join(a.out, "%s_sens_%s_adla.png" % (tag, proxy[2:])), dpi=150)
+        plt.close(fig)
+    for name, head, data in (
+            ("curves", ["proxy", "cycle", "model", "n_per_group", "injected_toggles",
+                        "x_axis (Delta/sigma; a^2/sigma^2 for var)", "detected", "trials", "p_detect",
+                        "ci95_low", "ci95_high"], rows),
+            ("summary", ["proxy", "cycle", "model", "n_per_group", "sigma_toggles", "mean_activity",
+                         "x95 (Delta/sigma; a^2/sigma^2 for var)", "toggles95 (Delta; a^2 for var)",
+                         "false_alarm_at_0"], summ)):
+        with open(os.path.join(a.out, "%s_sens_adla_%s.csv" % (tag, name)), "w", newline="") as f:
+            csv.writer(f).writerows([head] + data)
+    print("written to %s" % a.out)
+
+
 def curve_spread(X, lab, n, totals, trials, seed, snr_sigma, sigs):
     """Spread model: total leak (in sigma) split over the m columns of X, same resampled traces for all.
     Detected if any of the m cycles passes."""
@@ -238,6 +359,12 @@ def self_test():
     ths = theory_spread(tots, 4, 2000)
     print("  spread m=4 vs theory:", np.round(hs, 3), np.round(ths, 3))
     assert hs[0] < 0.01 and np.all(np.abs(hs - ths) < 0.1), "spread model does not match theory"
+    for step, x0 in ((0, rng.normal(0, 8, 8000)), (1, np.round(rng.normal(300, 8, 8000)))):
+        ha = ad_curve(x0, "A", 4000, np.array([0, 0.03, 0.25]) * 8, 100, 1, step=step) / 100
+        hv = ad_curve(x0, "V", 4000, np.sqrt([0, 0.02, 0.6]) * 8, 100, 1, step=step) / 100
+        print("  ADLA, %s data: shift %s, variance %s (none, tiny, large leak)"
+              % ("whole-toggle" if step else "continuous", ha, hv))
+        assert max(ha[0], hv[0]) < 0.03 and max(ha[1], hv[1]) < 0.2 and min(ha[2], hv[2]) > 0.95
     print("[SELF-TEST] PASS")
 
 
@@ -368,6 +495,7 @@ def main():
     ap.add_argument("--spread", default="1,2,4,8", help="m values for the spread model")
     ap.add_argument("--snr", type=float, default=float("inf"),
                     help="optional extra Gaussian noise, same SNR definition as tvla.add_noise")
+    ap.add_argument("--part", choices=("tvla", "adla"), default="tvla")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
 
@@ -376,6 +504,9 @@ def main():
         return
     if not a.npz or not a.out:
         ap.error("--npz and --out are required")
+    if a.part == "adla":
+        adla_main(a)
+        return
 
     d = np.load(a.npz, allow_pickle=True)
     lab = d["labels"].astype(int)

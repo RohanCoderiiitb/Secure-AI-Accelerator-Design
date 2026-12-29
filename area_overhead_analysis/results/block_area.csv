@@ -1,0 +1,56 @@
+design,block,sub_block,cells,reg_um2,comb_um2,pnr_buf_um2,phys_um2,total_um2
+unmasked,PE array,PEs,13117,7940.6320,11983.5660,193.9140,0.0000,19924.1980
+unmasked,Array masking support,Array edge logic,14,27.1320,8.2460,1.8620,0.0000,35.3780
+unmasked,Partial-sum accumulator,Partial-sum accumulator,339,434.1120,264.1380,13.5660,0.0000,698.2500
+unmasked,Requantizer,Requantizer cores,17229,6674.4720,17933.9860,161.7280,0.0000,24608.4580
+unmasked,Requantizer,bias x m0 precompute,2876,1894.7180,2717.1900,108.2620,0.0000,4611.9080
+unmasked,Activation + max-pool,Activation units,555,203.4900,580.6780,7.4480,0.0000,784.1680
+unmasked,Activation + max-pool,Max-pool units,564,452.2000,454.5940,9.8420,0.0000,906.7940
+unmasked,Memories,"Global buffers (weights, inputs)",800,1627.9200,741.6080,0.0000,0.0000,2369.5280
+unmasked,Memories,"Scratchpads (activations, outputs)",909,1627.9200,956.8020,9.5760,0.0000,2584.7220
+unmasked,"Control, I/O, clock tree",Clock tree,1016,0.0000,0.0000,0.0000,1261.9040,1261.9040
+unmasked,"Control, I/O, clock tree",Load controller + address generator,522,524.5520,398.4680,12.5020,0.0000,923.0200
+unmasked,"Control, I/O, clock tree","Top level (registered I/O, glue)",1192,2016.8120,1063.4680,50.5400,0.0000,3080.2800
+unmasked,"Control, I/O, clock tree",Well taps + tie cells,249,0.0000,0.0000,0.0000,132.4680,132.4680
+shared,PE array,PEs,22946,11305.0000,22249.0380,303.5060,0.0000,33554.0380
+shared,Array masking support,Array edge logic,181,388.8920,100.8140,9.3100,0.0000,489.7060
+shared,Array masking support,Shadow column (shared-mask PEs),4231,1627.9200,4140.8220,38.3040,0.0000,5768.7420
+shared,Mask RNGs,Requantizer RNGs,3101,2315.2640,3308.5080,73.6820,0.0000,5623.7720
+shared,Mask RNGs,Share-refresh RNG,749,578.8160,808.1080,14.0980,0.0000,1386.9240
+shared,Mask RNGs,Weight-mask RNG (load path),372,289.4080,406.9800,10.1080,0.0000,696.3880
+shared,Mask RNGs,Weight-mask generator (array),675,718.9980,566.5800,11.4380,0.0000,1285.5780
+shared,Partial-sum accumulator,Partial-sum accumulator,591,881.7900,558.6000,16.4920,0.0000,1440.3900
+shared,Requantizer,Requantizer cores,12295,12756.5620,11389.3220,580.6780,0.0000,24145.8840
+shared,Requantizer,Share buffer + routing,4322,3834.6560,4260.2560,112.2520,0.0000,8094.9120
+shared,Requantizer,bias x m0 precompute,2497,1646.0080,2316.0620,86.1840,0.0000,3962.0700
+shared,Activation + max-pool,Activation units,730,1162.1540,554.0780,57.7220,0.0000,1716.2320
+shared,Memories,"Global buffers (weights, inputs)",2440,5019.4200,2335.7460,81.3960,0.0000,7355.1660
+shared,Memories,"Scratchpads (activations, outputs)",1534,2532.3200,1699.7400,37.7720,0.0000,4232.0600
+shared,"Control, I/O, clock tree",Clock tree,2025,0.0000,0.0000,0.0000,2567.1660,2567.1660
+shared,"Control, I/O, clock tree",Load controller + address generator,1022,890.8340,913.4440,17.5560,0.0000,1804.2780
+shared,"Control, I/O, clock tree","Top level (registered I/O, glue)",2555,2202.2140,2569.0280,132.2020,0.0000,4771.2420
+shared,"Control, I/O, clock tree",Well taps + tie cells,493,0.0000,0.0000,0.0000,262.2760,262.2760
+indep_arr_psum,PE array,PEs,80692,15223.4460,87017.1120,2221.1000,0.0000,102240.5580
+indep_arr_psum,Mask RNGs,Weight-mask RNGs (one per column),30994,3617.6000,35081.4100,437.0380,0.0000,38699.0100
+indep_arr_psum,Partial-sum accumulator,Partial-sum accumulator,999,1451.5620,949.3540,56.1260,0.0000,2400.9160
+indep_arr_psum,Requantizer,Requantizer cores,45207,8576.3720,48845.5800,972.4960,0.0000,57421.9520
+indep_arr_psum,Activation + max-pool,Activation units,477,203.4900,510.9860,18.3540,0.0000,714.4760
+indep_arr_psum,Activation + max-pool,Max-pool units,574,452.2000,466.8300,8.7780,0.0000,919.0300
+indep_arr_psum,Memories,"Global buffers (weights, inputs)",816,1627.9200,759.9620,15.1620,0.0000,2387.8820
+indep_arr_psum,Memories,"Scratchpads (activations, outputs)",707,1447.0400,656.7540,7.4480,0.0000,2103.7940
+indep_arr_psum,"Control, I/O, clock tree",Clock tree,2046,0.0000,0.0000,0.0000,2519.0200,2519.0200
+indep_arr_psum,"Control, I/O, clock tree",Load controller + address generator,497,529.0740,391.0200,13.0340,0.0000,920.0940
+indep_arr_psum,"Control, I/O, clock tree","Top level (registered I/O, glue)",1121,496.0900,1410.3320,98.6860,0.0000,1906.4220
+indep_arr_psum,"Control, I/O, clock tree",Well taps + tie cells,1146,0.0000,0.0000,0.0000,609.6720,609.6720
+indep_arr,PE array,PEs,80699,15226.6380,87029.0820,2345.5880,0.0000,102255.7200
+indep_arr,Mask RNGs,Weight-mask RNGs (one per column),31065,3617.6000,35132.4820,456.7220,0.0000,38750.0820
+indep_arr,Partial-sum accumulator,Partial-sum accumulator,1218,728.0420,1217.4820,12.5020,0.0000,1945.5240
+indep_arr,Requantizer,Requantizer cores,44507,8575.3080,47982.6760,953.0780,0.0000,56557.9840
+indep_arr,Activation + max-pool,Activation units,474,203.4900,507.5280,21.0140,0.0000,711.0180
+indep_arr,Activation + max-pool,Max-pool units,572,452.2000,461.7760,5.8520,0.0000,913.9760
+indep_arr,Memories,"Global buffers (weights, inputs)",807,1627.9200,751.1840,7.4480,0.0000,2379.1040
+indep_arr,Memories,"Scratchpads (activations, outputs)",701,1447.0400,651.9660,3.1920,0.0000,2099.0060
+indep_arr,"Control, I/O, clock tree",Clock tree,2052,0.0000,0.0000,0.0000,2576.2100,2576.2100
+indep_arr,"Control, I/O, clock tree",Load controller + address generator,495,529.0740,400.3300,17.5560,0.0000,929.4040
+indep_arr,"Control, I/O, clock tree","Top level (registered I/O, glue)",1094,496.6220,1418.3120,97.6220,0.0000,1914.9340
+indep_arr,"Control, I/O, clock tree",Well taps + tie cells,1143,0.0000,0.0000,0.0000,608.0760,608.0760

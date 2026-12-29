@@ -346,6 +346,7 @@ def main():
     # per-trace results, appended as windows open (works on a pipe: the
     # number of traces is only known at the end)
     R_reg, R_comb, R_func, R_tt, R_tf, R_fine, R_blk, R_sw, starts = [], [], [], [], [], [], [], [], []
+    R_bf = []                                   # glitch-free energy per block
     cur = ["x"] * nslot                         # current value of every net
     vbit = np.zeros(nslot, dtype=np.int8)       # same, as 0/1 (x/z -> 0), for the flip-flop states
     tick = 1.0 / ns_per_tick
@@ -363,6 +364,7 @@ def main():
         acc["tt"] = np.zeros(ncyc, dtype=np.int32); acc["tf"] = np.zeros(ncyc, dtype=np.int32)
         acc["fine"] = np.zeros((ncyc, nsub), dtype=np.float32) if nsub else None
         acc["blk"] = np.zeros((nblk, ncyc), dtype=np.float32)
+        acc["bf"] = np.zeros((nblk, ncyc), dtype=np.float32)
         acc["sw"] = np.zeros(ncyc)
         starts.append(t / tick)
         st["half"] = 0
@@ -379,7 +381,9 @@ def main():
         tot = float(e.sum())
         acc["reg"][c] += tot
         acc["func"][c] += tot                   # not a glitch: happens once per edge
-        acc["blk"][:, c] += np.bincount(f_blk, weights=e, minlength=nblk).astype(np.float32)
+        eb = np.bincount(f_blk, weights=e, minlength=nblk).astype(np.float32)
+        acc["blk"][:, c] += eb
+        acc["bf"][:, c] += eb
         if nsub:
             acc["fine"][c, min(b, nsub - 1)] += tot
 
@@ -388,7 +392,9 @@ def main():
         for s, v0 in cyc_start.items():
             v1 = cur[s]
             if v0 != v1 and v0 in "01" and v1 in "01":
-                f_e += slot_er[s] if v1 == "1" else slot_ef[s]
+                e = slot_er[s] if v1 == "1" else slot_ef[s]
+                f_e += e
+                acc["bf"][slot_blk[s], st["cyc"]] += e
                 f_n += 1
         acc["func"][st["cyc"]] += f_e
         acc["tf"][st["cyc"]] = f_n
@@ -398,6 +404,7 @@ def main():
         close_cycle()
         R_reg.append(acc["reg"]); R_comb.append(acc["comb"]); R_func.append(acc["func"])
         R_tt.append(acc["tt"]); R_tf.append(acc["tf"]); R_blk.append(acc["blk"]); R_sw.append(acc["sw"])
+        R_bf.append(acc["bf"])
         if nsub:
             R_fine.append(acc["fine"])
         st["in_win"] = False
@@ -524,7 +531,7 @@ def main():
         tvla_target=hdr.get("tvla_target", ""), seed=hdr.get("seed", ""),
         n_reg_bits=n_reg, n_comb_bits=n_comb, vdd=args.vdd,
         power_model=args.power_model,
-        P_block=np.stack(R_blk), block_names=np.array(block_names),
+        P_block=np.stack(R_blk), P_block_func=np.stack(R_bf), block_names=np.array(block_names),
         secret_id=np.full(ntr, -1), secret_val=np.full(ntr, -1),
         context_id=np.full(ntr, -1), context_val=np.full(ntr, -1),
         **extra)

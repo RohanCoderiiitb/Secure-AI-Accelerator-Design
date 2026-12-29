@@ -21,8 +21,11 @@ def main(d):
     zd = np.load(os.path.join(d, "zd.npz"))
     sd = np.load(os.path.join(d, "sdf.npz"))
     rel = np.abs(zd["P_func"] - sd["P_func"]).sum() / max(1e-12, zd["P_func"].sum())
-    print("  P_func  SDF vs zero delay : relative difference %.2e %s" % (rel, "" if rel < 1e-6 else "(should be 0)"))
-    ok &= rel < 1e-6
+    print("  P_func  SDF vs zero delay : relative difference %.2e %s" % (rel, "" if rel < 1e-3 else "(too large)"))
+    # clock-pin energy depends on D at the falling edge, where a long path may still be settling: small difference allowed
+    same_t = np.array_equal(zd["T_func"], sd["T_func"])
+    print("  needed toggles per cycle  : %s" % ("identical" if same_t else "DIFFERENT"))
+    ok &= rel < 1e-3 and same_t
     gz = abs(zd["P_glitch"].sum()) / max(1e-12, zd["P_tot"].sum())
     gs = sd["P_glitch"].sum() / max(1e-12, sd["P_tot"].sum())
     print("  glitch energy share       : zero delay %.2f %%, SDF %.2f %%" % (100 * gz, 100 * gs))

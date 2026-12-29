@@ -41,9 +41,32 @@ if {$hier} {
     # -flatten collapses everything EXCEPT instances carrying keep_hierarchy
     # (the per-share multipliers / PEs in the masked designs), so the share
     # domains stay physically separate exactly as the RTL intends.
-    synth -top $top -flatten
+    # flatten -scopename: every object from a flattened instance with a
+    # private name gets a 'scopename' attribute (its instance path). Flip-flops
+    # keep it through slicing and mapping, so flop_scopes.rtlil (below) says
+    # which RTL instance owns each register: the per-block area attribution
+    # (area_overhead_analysis/scripts/block_area.py) starts from it. synth's
+    # own flatten then has nothing left to do.
+    yosys proc
+    yosys flatten -scopename
+    if {[info exists ::env(SYN_ADDER)] && $::env(SYN_ADDER) ne ""} {
+        # parallel-prefix carry logic for every adder / subtractor / comparator
+        # (and the final adder of every multiplier) instead of Yosys' default
+        # ripple-style $lcu: on FreePDK45 a 32x16 multiply gains 1.6 ns at the
+        # slow corner for ~2 % more area.
+        synth -top $top -flatten -run :fine
+        techmap -map +/choices/$::env(SYN_ADDER).v -map +/techmap.v
+        synth -top $top -flatten -run fine:
+    } else {
+        synth -top $top -flatten
+    }
 }
 opt_clean -purge
+# name every flip-flop after the RTL signal it drives (timing reports then
+# show e.g. g_post[0].u_requant/prod_s2_reg instead of _9010_). Done on the
+# generic flops, before mapping: rename -wire skips library flops with two
+# outputs (NanGate DFF_X1 has Q and QN); dfflibmap keeps the cell names.
+yosys rename -wire -suffix _reg {t:$_*DFF*}
 
 dfflibmap -liberty $lib {*}$dont_use
 opt
@@ -55,8 +78,7 @@ setundef -zero
 splitnets
 insbuf -buf {*}$::env(BUF_CELL)
 opt_clean -purge
-# name every flip-flop after the RTL signal it drives (timing reports then
-# show e.g. g_post[0].u_requant/prod_s2_reg instead of _9010_)
+# single-output library flops not renamed above (no-op for already named ones)
 yosys rename -wire -suffix _reg t:DFF*
 
 check
@@ -66,6 +88,8 @@ if {$hier} {
     tee -o $out/synth_stat.rpt stat -liberty $lib
 }
 write_verilog -noattr -noexpr -nohex -nodec $out/netlist_synth.v
+# owning instance of every register (cell name + scopename attribute)
+if {!$hier} { yosys dump -o $out/flop_scopes.rtlil t:DFF* }
 
 # OpenROAD's / OpenSTA's Verilog reader rejects `signed` on port/wire
 # declarations (kept from the RTL); it carries no meaning in a mapped netlist.

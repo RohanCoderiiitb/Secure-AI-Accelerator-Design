@@ -18,14 +18,15 @@ CHECK_N   ?= 2
 GLITCH_NTRACES ?= 40000
 CORE_UTIL ?= 50
 WIRELOAD  ?= 5K_hvratio_1_1
-PERM      ?= 500
 PROGRESS_S ?= 120
+ADLA_SWEEP ?= 0
+SEED_TRACES ?= 4
+SEED_PAR ?= $(JOBS)
 BIV_PERM  ?= 100
 BIV_MAXLAG ?=
 SENS_PROXY     ?= P_tot,P_reg,P_comb
 SENS_TRIALS    ?= 200
-SENS_AD_TRIALS ?= 100
-SENS_AD_PERM   ?= $(shell echo $$(( $(PERM) / 2 > 100 ? $(PERM) / 2 : 100 )))
+SENS_AD_TRIALS ?= 200
 SENS_CYCLES    ?=
 
 # accelerator parameters: identical to ../protected/Makefile
@@ -80,8 +81,10 @@ A := $(ACC_DIR)
 ACC_COMMON := $(A)/multiplier.sv $(A)/activation_unit.sv $(A)/maxpool_unit.sv \
               $(A)/address_generator.sv $(A)/load_controller.sv $(A)/sram_2p.sv \
               $(A)/scratchpad.sv $(A)/global_buffer.sv $(A)/bias_scale.sv
-SRC_unprotected := $(A)/processing_element.sv $(A)/systolic_array.sv \
-                   $(A)/partial_sum_accumulators.sv $(A)/requantization_block.sv $(A)/top.sv
+# unmasked accelerator: the original design in source/
+SRC_unprotected := $(addprefix $(ROOT)/source/,multiplier.sv activation_unit.sv maxpool_unit.sv address_generator.sv \
+                     load_controller.sv sram_2p.sv scratchpad.sv global_buffer.sv processing_element.sv \
+                     systolic_array.sv partial_sum_accumulators.sv requantization_block.sv top.sv)
 SRC_arr  := $(A)/systolic_array_wmask_shared.sv $(A)/partial_sum_accumulators.sv \
             $(A)/requantization_block.sv $(A)/masking_gadgets.sv $(A)/top_protected_arr_only.sv
 SRC_rq   := $(A)/processing_element.sv $(A)/systolic_array.sv \
@@ -90,24 +93,39 @@ SRC_rq   := $(A)/processing_element.sv $(A)/systolic_array.sv \
 SRC_both := $(A)/systolic_array_wmask_shared.sv $(A)/systolic_array_wmask_shares.sv \
             $(A)/psum_accum_masked.sv $(A)/masking_gadgets.sv $(A)/requantize_masked.sv \
             $(A)/rq_share_server.sv $(A)/top_protected.sv
+# independent-mask design: array + accumulator masked, one mask per PE; its own files and widths
+I := $(ROOT)/protected_designs/complete_accelerator/independent_mask
+SRC_indep := $(addprefix $(I)/,multiplier_wt_masked.sv mask_rng.sv weight_splitter.sv weight_masker.sv \
+               processing_element_masked.sv systolic_array_masked.sv activation_unit.sv maxpool_unit.sv \
+               address_generator.sv load_controller.sv sram_2p.sv scratchpad.sv global_buffer.sv \
+               requantization_block.sv psum_accum_masked.sv top_arr_psum.sv)
+ifneq ($(filter indep unprotected,$(BUILD)),)
+  ACC_ACCW := 32
+  ACC_MW   := 32
+endif
+TOP_indep := flexnn_top
+DEF_indep := -DINDEP
 TOP_unprotected := flexnn_top
 TOP_arr  := flexnn_top_arr_masked
 TOP_rq   := flexnn_top_rq_masked
 TOP_both := flexnn_top_protected
-DEF_unprotected :=
+DEF_unprotected := -DUNMASKED
 DEF_arr  := -DARR_ONLY
 DEF_rq   := -DRQ_ONLY
 DEF_both := -DPROT
 
 TOP   := $(TOP_$(BUILD))
-SRCS  := $(ACC_COMMON) $(SRC_$(BUILD))
+SRCS  := $(if $(filter indep unprotected,$(BUILD)),,$(ACC_COMMON)) $(SRC_$(BUILD))
 DEF   := $(DEF_$(BUILD))
 PARAMS_COMMON := N=$(ACC_N) ACCW=$(ACC_ACCW) ARRAY_ROWS=$(ACC_ROWS) ARRAY_COLS=$(ACC_COLS) \
                  WAVES=$(ACC_WAVES) MW=$(ACC_MW) SW=$(ACC_SW) BW=$(ACC_BW) POOL_LEN=$(ACC_POOL)
-PARAMS_unprotected := $(PARAMS_COMMON)
+PARAMS_unprotected := N=$(ACC_N) ACCW=$(ACC_ACCW) ARRAY_ROWS=$(ACC_ROWS) ARRAY_COLS=$(ACC_COLS) \
+                      WAVES=$(ACC_WAVES) MW=$(ACC_MW) SW=$(ACC_SW) POOL_LEN=$(ACC_POOL)
 PARAMS_arr  := $(PARAMS_COMMON)
 PARAMS_rq   := $(PARAMS_COMMON) DOM_REG=$(ACC_DOM_REG) NRQ=$(ACC_NRQ)
 PARAMS_both := $(PARAMS_COMMON) DOM_REG=$(ACC_DOM_REG) NRQ=$(ACC_NRQ)
+PARAMS_indep := N=$(ACC_N) ACCW=$(ACC_ACCW) SHARE_W=$(ACC_ACCW) ARRAY_ROWS=$(ACC_ROWS) ARRAY_COLS=$(ACC_COLS) \
+                WAVES=$(ACC_WAVES) MW=$(ACC_MW) SW=$(ACC_SW) POOL_LEN=$(ACC_POOL)
 TBP := tb_tvla_accelerator_gls
 TB_PARAMS := -P$(TBP).N=$(ACC_N) -P$(TBP).ROWS=$(ACC_ROWS) -P$(TBP).COLS=$(ACC_COLS) \
              -P$(TBP).WAVES=$(ACC_WAVES) -P$(TBP).ACCW=$(ACC_ACCW) -P$(TBP).MW=$(ACC_MW) \
@@ -119,6 +137,9 @@ KEEP := global_buffer load_controller bias_scale scratchpad address_generator \
         systolic_array systolic_array_wmask_shared systolic_array_wmask_shares \
         psum_accum psum_accum_masked requantize rq_share_server \
         activation_unit maxpool_unit maxpool_unit_masked rng_bank
+ifeq ($(BUILD),indep)
+  KEEP += weight_masker mask_rng systolic_array_masked processing_element_masked share_multiplier
+endif
 
 # power scope (regex on the driving cell's instance path). "rtl" = the blocks the
 # RTL bench dumps (tb_tvla_accelerator.sv), incl. its DUMP_TAIL when ACTS=fixed
@@ -127,6 +148,9 @@ SCOPE_unprotected := u_array/ u_psum_accum/ u_fl_gb/ u_load_ctrl/ $(GP)u_requant
 SCOPE_arr  := u_array/g_row u_array/g_shadow u_psum_accum/ u_fl_gb/ u_fl_gbm/ u_load_ctrl/ $(GP)u_requant/
 SCOPE_rq   := u_array/ u_psum_accum/ u_fl_gb/ u_load_ctrl/ u_rqs/
 SCOPE_both := u_array/g_row u_array/g_shadow u_psum_accum/ u_fl_gb/ u_fl_gbm/ u_load_ctrl/ u_rqs/
+# independent-mask design: only its masked blocks (weight memory, loader and requantizer are unmasked there)
+SCOPE_indep := u_array/ u_psum_accum/
+TAIL_indep  :=
 TAIL_unprotected := $(GP)u_act/ $(GP)u_pool/ g_of_spad
 TAIL_arr  := $(GP)u_act/ $(GP)u_pool/ g_of_spad
 TAIL_rq   := g_of_spad
@@ -146,21 +170,24 @@ else
   SPEF    := none
 endif
 
-RUN   := glitch_complete_accelerator_$(BUILD)_$(strip $(ACTS))$(if $(filter null,$(strip $(MODE))),_null)
+# ACTS_IN_NAME=0: leave the activation case out of file names and plot titles
+ACTS_IN_NAME ?= 1
+RUN   := glitch_complete_accelerator_$(BUILD)$(if $(filter 1,$(strip $(ACTS_IN_NAME))),_$(strip $(ACTS)))$(if $(filter null,$(strip $(MODE))),_null)
 PM_SDF := gate-level FreePDK45, SDF delays: glitches included; switching + cell internal energy
 PM_ZD  := gate-level FreePDK45, zero delay: no glitches (check reference only); switching + cell internal energy
 NPER  := $(shell echo $$(( ( $(NTRACES) / $(JOBS) + 1 ) / 2 * 2 )))
 JOBIDS := $(shell seq 0 $$(( $(JOBS) - 1 )))
 JOB_NPZ := $(foreach j,$(JOBIDS),$(TR)/$(RUN)_j$(j).npz)
 
-.PHONY: help pdk selftest all synth pnr sta sdf calib check traces analyses glitch_traces glitch_analyses glitch_all glitch_sensitivity glitch_sensitivity_tvla glitch_sensitivity_adla glitch_sensitivity_all clean_build clean_traces check_build check_passed
+.PHONY: check_seeds seeds_passed help pdk selftest all synth pnr sta sdf calib check traces analyses glitch_traces glitch_analyses glitch_all glitch_sensitivity glitch_sensitivity_tvla glitch_sensitivity_adla glitch_sensitivity_all clean_build clean_traces check_build check_passed
 .SECONDARY:
+.DELETE_ON_ERROR:
 
 help:
 	@sed -n '1,/^## What each step does/p' $(HERE)/README.md | sed '$$d'
 
 check_build:
-	@test -n "$(TOP)" || { echo "  [FAIL] BUILD=$(BUILD): use unprotected, arr, rq or both"; exit 1; }
+	@test -n "$(TOP)" || { echo "  [FAIL] BUILD=$(BUILD): use unprotected, arr, rq, both or indep"; exit 1; }
 	@test -f $(LIB) || { echo "  [FAIL] $(LIB) missing: run 'make pdk' (or set PDK_DIR=...)"; exit 1; }
 
 # ---------------------------------------------------------------- 0. PDK + self-test
@@ -208,28 +235,36 @@ $(BD)/delays.sdf: $(NETLIST) $(HERE)/sta/sta.tcl $(SCR)/export_caps.tcl
 
 # 4. SDF for Icarus + dump list: delays_icarus.sdf, and netlist_sim.v
 # with plain instance names (Icarus cannot annotate names containing '.')
-sdf: check_build $(BD)/delays_icarus.sdf $(BD)/dump_scopes.vh
+sdf: check_build $(BD)/delays_icarus.sdf $(BD)/dump_scopes.vh $(BD)/mask_seeds.vh
 $(BD)/delays_icarus.sdf: $(BD)/delays.sdf $(NETLIST) $(SCR)/sdf_for_icarus.py
 	$(PY) $(SCR)/sdf_for_icarus.py $< $@ --netlist $(NETLIST) $(BD)/netlist_sim.v
 $(BD)/netlist_sim.v: $(BD)/delays_icarus.sdf
 $(BD)/dump_scopes.vh: $(NETLIST) $(SCR)/gen_dump.py
 	$(PY) $(SCR)/gen_dump.py $(NETLIST) $(TOP) $(TBP).u_top $@
+# state bits of every on-chip mask generator, so each parallel job can start them elsewhere
+$(BD)/mask_seeds.vh: $(BD)/netlist_synth.v $(BD)/netlist_sim.v $(SCR)/gen_seed.py
+	$(PY) $(SCR)/gen_seed.py $< $(BD)/netlist_sim.v $(TOP) $(TBP).u_top $@.tmp
+	@mv $@.tmp $@
 
 # ---------------------------------------------------------------- simulators
 # RTL mode (calibration, reference outputs)
 $(BD)/tb_rtl.vvp: $(SRCS) $(TB)
 	@mkdir -p $(BD)
 	$(IVERILOG) -g2012 -I $(UNP) -I $(ACC_DIR) $(DEF) $(TB_PARAMS) -o $@ $(SRCS) $(TB)
+# hide the harmless Icarus note about "force" (its value is constant here), show everything else
+SHOWLOG = grep -v "procedural continuous assignments are not yet fully supported" $@.log || true
 # gate level with SDF delays
-$(BD)/tb_gls.vvp: $(BD)/netlist_sim.v $(BD)/delays_icarus.sdf $(BD)/dump_scopes.vh $(TB)
+$(BD)/tb_gls.vvp: $(BD)/netlist_sim.v $(BD)/delays_icarus.sdf $(BD)/dump_scopes.vh $(BD)/mask_seeds.vh $(TB)
 	@echo "=== [$(BUILD)] compiling the gate-level simulation (SDF)"
 	$(IVERILOG) -g2012 -gspecify -I $(UNP) -I $(ACC_DIR) -I $(BD) $(DEF) -DGLS -DGLS_TOP=$(TOP) \
 	  -DSDF_FILE=\"$(BD)/delays_icarus.sdf\" $(TB_PARAMS) -o $@ \
-	  $(TSCALE) $(CELL_V) $(BD)/netlist_sim.v $(TB)
+	  $(TSCALE) $(CELL_V) $(BD)/netlist_sim.v $(TB) 2> $@.log || { cat $@.log; exit 1; }
+	@$(SHOWLOG)
 # gate level, zero delay (no glitches) -- reference for 'make check'
-$(BD)/tb_gls_zd.vvp: $(BD)/netlist_sim.v $(BD)/dump_scopes.vh $(TB)
+$(BD)/tb_gls_zd.vvp: $(BD)/netlist_sim.v $(BD)/dump_scopes.vh $(BD)/mask_seeds.vh $(TB)
 	$(IVERILOG) -g2012 -I $(UNP) -I $(ACC_DIR) -I $(BD) $(DEF) -DGLS -DNO_SDF -DGLS_TOP=$(TOP) \
-	  $(TB_PARAMS) -o $@ $(TSCALE) $(CELL_V) $(BD)/netlist_sim.v $(TB)
+	  $(TB_PARAMS) -o $@ $(TSCALE) $(CELL_V) $(BD)/netlist_sim.v $(TB) 2> $@.log || { cat $@.log; exit 1; }
+	@$(SHOWLOG)
 
 # ---------------------------------------------------------------- 5. capture window (RTL)
 calib: check_build $(BD)/capture.txt
@@ -264,6 +299,29 @@ check: check_build $(BD)/tb_rtl.vvp $(BD)/tb_gls.vvp $(BD)/tb_gls_zd.vvp $(BD)/c
 	@rm -f $(BD)/check/*.vcd
 	@touch $(BD)/check.pass
 
+# 6b. run ALL jobs for SEED_TRACES traces (no delays, so it is quick): every mask generator must start
+# elsewhere in every job, never meet another sequence during the full run, and the outputs must equal RTL.
+SD := $(BD)/seeds
+SEED_IDS := $(foreach j,$(JOBIDS),$(SD)/gls_j$(j).masks.csv)
+check_seeds: check_build $(BD)/tb_rtl.vvp $(BD)/tb_gls_zd.vvp $(BD)/capture.txt
+	@mkdir -p $(SD) && rm -f $(SD)/*
+	@echo "=== [$(BUILD)] check_seeds: $(JOBS) jobs, $(SEED_TRACES) traces each"
+	$(MAKE) --no-print-directory -j$(SEED_PAR) seed_jobs
+	$(PY) $(SCR)/check_masks.py --vh $(BD)/mask_seeds.vh --traces $(NPER) --outputs $(SD)/rtl $(SEED_IDS)
+	@echo "$(JOBS) $(NPER) $(SEED)" > $(BD)/seeds.pass
+.PHONY: seed_jobs
+seed_jobs: $(addprefix seed_job_,$(JOBIDS))
+seed_job_%:
+	@$(VVP) -n $(BD)/tb_rtl.vvp +NTRACES=$(SEED_TRACES) +SEED=$(SEED) +JOB=$* +MODE=tvla +TVLA_TARGET=wt \
+	  +TAG=rtl_j$* +OUTDIR=$(SD) +READOUT=1 > $(SD)/rtl_j$*.log
+	@$(VVP) -n $(BD)/tb_gls_zd.vvp +NTRACES=$(SEED_TRACES) +SEED=$(SEED) +JOB=$* +MODE=tvla +TVLA_TARGET=wt \
+	  +TAG=gls_j$* +OUTDIR=$(SD) +READOUT=1 +NODUMP +CAPTURE=$$(cat $(BD)/capture.txt) > $(SD)/gls_j$*.log
+
+seeds_passed:
+	@if grep -q HAS_RNG $(BD)/mask_seeds.vh; then \
+	  test "$$(cat $(BD)/seeds.pass 2>/dev/null)" = "$(JOBS) $(NPER) $(SEED)" -a $(BD)/seeds.pass -nt $(BD)/tb_gls_zd.vvp \
+	  || $(MAKE) --no-print-directory check_seeds; fi
+
 check_passed:
 	@test -f $(BD)/check.pass || { echo "  [FAIL] run 'make check BUILD=$(BUILD)' first (it must PASS before any trace run)"; exit 1; }
 	@if [ $(BD)/caps.txt -nt $(BD)/check.pass ] || [ $(SCR)/gls_power.py -nt $(BD)/check.pass ]; then \
@@ -271,7 +329,7 @@ check_passed:
 
 # 7. traces of one run (MODE / ACTS). The simulator pipes its VCD into gls_power.py,
 # so no VCD is stored unless KEEP_VCD=1.
-traces: check_build check_passed $(BD)/tb_gls.vvp $(BD)/capture.txt
+traces: check_build check_passed seeds_passed $(BD)/tb_gls.vvp $(BD)/capture.txt
 	@mkdir -p $(TR)
 	@echo "=== [$(BUILD)] $(RUN): $(JOBS) jobs x $(NPER) traces, CAPTURE=$$(cat $(BD)/capture.txt), scope=$(strip $(SCOPE)), GLITCHES INCLUDED"
 	@rm -f $(TR)/$(RUN)_j*.progress
@@ -293,7 +351,7 @@ traces: check_build check_passed $(BD)/tb_gls.vvp $(BD)/capture.txt
 	if [ $$st -ne 0 ]; then echo "  [FAIL] $(RUN): a job failed (see the [FAIL] line above and its logs)"; exit $$st; fi; \
 	printf '  [done] %s: %d traces in %dh%02dm\n' "$(RUN)" $$tot $$(( el / 3600 )) $$(( el % 3600 / 60 ))
 	@rm -f $(TR)/$(RUN)_j*.progress
-	$(PY) $(SCR)/merge_npz.py $(TR)/$(RUN).npz $(JOB_NPZ)
+	$(PY) $(SCR)/merge_npz.py $(TR)/$(RUN).npz $(NPER) $(BD)/mask_seeds.vh $(JOB_NPZ)
 	@rm -f $(JOB_NPZ)
 	@echo "  -> $(TR)/$(RUN).npz"
 
@@ -348,6 +406,7 @@ BIV_ARGS = --bivariate --biv-perm $(BIV_PERM) $(if $(strip $(BIV_MAXLAG)),--max-
 analyses:
 	@test -f $(TR)/$(RUN).npz || { echo "  [FAIL] $(TR)/$(RUN).npz missing: run the traces first"; exit 1; }
 	@mkdir -p $(A1) $(A2) $(AA) $(AC)
+	@rm -f $(P1)_tvla1.csv $(P2)_tvla2*.csv $(PA)_adla*.csv
 	@echo "=== [$(BUILD)] analyses of $(RUN)  (GLITCHES INCLUDED)"
 	@# ---- capture-window check (warning only): last 3 cycles must be idle ----
 	-$(PY) $(PSCRIPTS)/check_capture_idle.py --npz $(TR)/$(RUN).npz --idle 3
@@ -363,8 +422,8 @@ analyses:
 	@find $(A2) -type f -name '*.png' ! -name '*_tvla2.png' ! -name '*_biv_*' -delete
 	@# ---- ADLA ----
 	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(TR)/$(RUN).npz $(if $(ISNULL),--null,--compare) \
-	  --perm $(PERM) --plot $(PA) --csv $(PA)_adla.csv
-	@find $(AA) -type f -name '*.png' ! -name '*_adla.png' -delete
+	  --sweep $(ADLA_SWEEP) --plot $(PA) --csv $(PA)_adla.csv
+	@find $(AA) -type f -name '*.png' ! -name '*_adla.png' ! -name '*_adla_sweep.png' -delete
 	@# ---- cycle-by-cycle log: per cycle and per block, to find where/why it leaks ----
 	$(PY) $(SCR)/cycle_report.py --npz $(TR)/$(RUN).npz --out $(AC)/$(SHORT) $(if $(ISNULL),--null)
 	@echo "  -> $(AO)/"
@@ -375,7 +434,7 @@ glitch_analyses:
 	$(MAKE) --no-print-directory analyses MODE=tvla ACTS=fixed
 
 # 8b. detection sensitivity: plants leaks of known size in the existing traces.
-# TVLA part first, then the slow ADLA part; output: glitch_outputs/<run>/sensitivity/
+# TVLA part first, then the ADLA part; output: glitch_outputs/<run>/sensitivity/
 SENS_PART ?= all
 SO := $(AO)/sensitivity
 SENS_SFX = $(if $(filter all,$(strip $(SENS_PART))),,_$(strip $(SENS_PART)))
@@ -386,7 +445,7 @@ glitch_sensitivity:
 	@echo "=== [$(BUILD)] detection sensitivity ($(SENS_PART)) of $(RUN)  (GLITCHES INCLUDED)"
 	$(LINEBUF) $(PY) $(SCR)/glitch_sensitivity.py --npz $(TR)/$(RUN).npz --out $(SO) --part $(SENS_PART) \
 	  --proxies $(SENS_PROXY) --trials $(SENS_TRIALS) --ad-trials $(SENS_AD_TRIALS) \
-	  --ad-perm $(SENS_AD_PERM) --seed $(SEED) $(if $(strip $(SENS_CYCLES)),--cycles $(SENS_CYCLES)) \
+	  --seed $(SEED) $(if $(strip $(SENS_CYCLES)),--cycles $(SENS_CYCLES)) \
 	  | tee $(SO)/$(SHORT)_sens$(SENS_SFX)_log.txt
 	@echo "  -> $(SO)/"
 
@@ -401,7 +460,7 @@ glitch_sensitivity_adla:
 
 glitch_sensitivity_all:
 	$(MAKE) --no-print-directory glitch_sensitivity_tvla
-	@echo "=== TVLA sensitivity done for both cases; now ADLA (slow)"
+	@echo "=== TVLA sensitivity done for both cases; now ADLA"
 	$(MAKE) --no-print-directory glitch_sensitivity_adla
 
 # 9. everything: setup if 'make check' has not passed yet, then traces

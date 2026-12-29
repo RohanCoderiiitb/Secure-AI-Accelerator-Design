@@ -1,0 +1,109 @@
+Startpoint: g_post[2].u_requant.p_s2[1]_reg
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: g_post[2].u_requant.sum_s3[45]_reg
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+Corner: slow
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.617    0.617   clock network delay (propagated)
+   0.000    0.617 ^ g_post[2].u_requant.p_s2[1]_reg/CK (DFF_X1)
+   0.358    0.976 ^ g_post[2].u_requant.p_s2[1]_reg/Q (DFF_X1)
+   0.246    1.222 ^ _63908_/Z (XOR2_X1)
+   0.126    1.348 v _63910_/ZN (NAND4_X1)
+   0.188    1.536 ^ _63915_/ZN (AOI21_X1)
+   0.091    1.627 v _63917_/ZN (OAI21_X1)
+   0.223    1.850 ^ _63918_/ZN (AOI21_X1)
+   0.096    1.946 v _63925_/ZN (OAI211_X2)
+   0.130    2.076 v _63929_/ZN (AND2_X1)
+   0.174    2.249 ^ _63931_/ZN (AOI21_X1)
+   0.094    2.343 v _63935_/ZN (AOI21_X1)
+   0.183    2.526 ^ _63937_/ZN (OAI21_X1)
+   0.093    2.619 v _63939_/ZN (AOI21_X1)
+   0.336    2.955 v _63940_/ZN (OR3_X1)
+   0.183    3.138 ^ _63942_/ZN (AOI21_X1)
+   0.089    3.226 v _63943_/ZN (OAI21_X1)
+   0.159    3.385 ^ _63945_/ZN (OAI21_X1)
+   0.083    3.468 v _63946_/ZN (OAI21_X1)
+   0.203    3.670 ^ _63947_/ZN (AOI21_X1)
+   0.147    3.818 ^ _63953_/ZN (AND2_X1)
+   0.068    3.886 v _63956_/ZN (OAI22_X1)
+   0.169    4.055 ^ _63960_/ZN (NOR2_X1)
+   0.128    4.183 v _63969_/ZN (OAI221_X1)
+   0.183    4.366 ^ _63972_/ZN (AOI21_X1)
+   0.084    4.450 v _63973_/ZN (OAI21_X1)
+   0.123    4.572 v _63974_/ZN (AND2_X1)
+   0.110    4.682 ^ _63975_/ZN (NOR2_X1)
+   0.055    4.737 v _63979_/ZN (AOI21_X1)
+   0.184    4.921 v _63983_/ZN (OR2_X1)
+   0.179    5.100 ^ _63986_/ZN (AOI21_X1)
+   0.101    5.200 v _63991_/ZN (AOI221_X1)
+   0.185    5.385 ^ _63993_/ZN (NOR2_X1)
+   0.061    5.446 v _63996_/ZN (NAND2_X1)
+   0.192    5.638 ^ _63998_/ZN (AOI21_X1)
+   0.092    5.730 v _64001_/ZN (OAI21_X1)
+   0.192    5.923 ^ _64004_/ZN (OAI21_X1)
+   0.094    6.016 v _64005_/ZN (OAI21_X1)
+   0.162    6.178 ^ _42215_/ZN (AOI21_X1)
+   0.098    6.276 v _42221_/ZN (AOI221_X1)
+   0.220    6.496 v _42222_/ZN (OR2_X1)
+   0.124    6.620 ^ _42228_/ZN (OAI21_X1)
+   0.053    6.673 v _42229_/ZN (AOI21_X1)
+   0.212    6.885 v _42230_/ZN (OR2_X1)
+   0.261    7.146 ^ _42248_/ZN (NOR3_X1)
+   0.056    7.202 v _42251_/ZN (NOR2_X1)
+   0.207    7.409 v _42252_/ZN (OR2_X1)
+   0.143    7.552 ^ _42259_/ZN (OAI21_X1)
+   0.072    7.624 v _42260_/ZN (OAI21_X1)
+   0.149    7.773 ^ _42261_/ZN (AOI21_X1)
+   0.000    7.773 ^ g_post[2].u_requant.sum_s3[45]_reg/D (DFF_X1)
+            7.773   data arrival time
+
+  10.000   10.000   clock clk (rise edge)
+   0.625   10.625   clock network delay (propagated)
+   0.000   10.625   clock reconvergence pessimism
+           10.625 ^ g_post[2].u_requant.sum_s3[45]_reg/CK (DFF_X1)
+  -0.083   10.542   library setup time
+           10.542   data required time
+-----------------------------------------------------------
+           10.542   data required time
+           -7.773   data arrival time
+-----------------------------------------------------------
+            2.769   slack (MET)
+
+
+Startpoint: g_of_spad[4].u_of_spad.rd_data[0]_reg
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: of_rd_data_flat[32]_reg
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+Corner: fast
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.134    0.134   clock network delay (propagated)
+   0.000    0.134 ^ g_of_spad[4].u_of_spad.rd_data[0]_reg/CK (DFF_X1)
+   0.054    0.188 ^ g_of_spad[4].u_of_spad.rd_data[0]_reg/Q (DFF_X1)
+   0.000    0.188 ^ of_rd_data_flat[32]_reg/D (DFF_X1)
+            0.188   data arrival time
+
+   0.000    0.000   clock clk (rise edge)
+   0.133    0.133   clock network delay (propagated)
+   0.000    0.133   clock reconvergence pessimism
+            0.133 ^ of_rd_data_flat[32]_reg/CK (DFF_X1)
+   0.005    0.138   library hold time
+            0.138   data required time
+-----------------------------------------------------------
+            0.138   data required time
+           -0.188   data arrival time
+-----------------------------------------------------------
+            0.050   slack (MET)
+
+
+wns max 0.00
+tns max 0.00

@@ -1,0 +1,22 @@
+design flexnn_top
+area_seq 32903.9340
+count_seq 7273
+area_comb 166520.5220
+count_comb 142441
+area_bufinv 9032.2960
+count_bufinv 11918
+area_clkbuf 2576.2100
+count_clkbuf 2052
+area_tap 607.5440
+count_tap 1142
+area_tie 0.5320
+count_tie 1
+area_fill 195019.7620
+count_fill 204291
+stdcell_area 211641.0380
+stdcell_count 164827
+core_area 406660.8000
+die_area 412819.1001
+die_wh 642.510 642.510
+core_util 0.5204
+route_drc_violations 0

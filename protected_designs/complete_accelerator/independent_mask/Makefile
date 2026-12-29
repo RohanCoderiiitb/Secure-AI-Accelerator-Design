@@ -17,7 +17,6 @@ OUT      := $(HERE)/out
 SEED    ?= 1
 NTRACES ?= 2000
 NCHECK  ?= 20
-PERM    ?= 500
 MASK_EN ?= 1
 MODE    ?= tvla
 
@@ -45,7 +44,7 @@ help:
 	@echo "make lint       elaborate both variants (arr, arr_psum)"
 	@echo "make func       self-check of the masked array output (VARIANT, NCHECK, SEED)"
 	@echo "make func_all   the same for both variants"
-	@echo "make tvla       TVLA 1st/2nd order + ADLA (VARIANT, NTRACES, MODE=tvla|null, MASK_EN, PERM)"
+	@echo "make tvla       TVLA 1st/2nd order + ADLA (VARIANT, NTRACES, MODE=tvla|null, MASK_EN)"
 
 lint:
 	@mkdir -p $(BUILD)
@@ -80,7 +79,7 @@ tvla: build
 	  --plot $(OUT)/$(TAG) --csv $(OUT)/tvla2_summary.csv
 	@if [ -f $(OUT)/$(TAG)_t.png ]; then mv -f $(OUT)/$(TAG)_t.png $(OUT)/$(TAG)_tvla2.png; fi
 	$(PY) $(USCRIPTS)/run_adla.py --npz $(TR)/$(TAG).npz $(if $(filter null,$(MODE)),--null,--compare) \
-	  --perm $(PERM) --plot $(OUT)/$(TAG) --csv $(OUT)/adla_summary.csv
+	  --plot $(OUT)/$(TAG) --csv $(OUT)/adla_summary.csv
 
 clean:
 	rm -rf $(BUILD) $(TR)

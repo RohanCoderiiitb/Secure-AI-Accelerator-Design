@@ -1,0 +1,121 @@
+Startpoint: u_array.act[13][0]_reg
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: u_array.g_row[2].g_col[1].pe_inst.psum0_out[30]_reg
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+Corner: slow
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.719    0.719   clock network delay (propagated)
+   0.000    0.719 ^ u_array.act[13][0]_reg/CK (DFF_X2)
+   0.464    1.183 ^ u_array.act[13][0]_reg/Q (DFF_X2)
+   0.103    1.286 ^ fanout1056/Z (BUF_X8)
+   0.099    1.385 ^ fanout1054/Z (BUF_X8)
+   0.094    1.479 ^ max_cap1055/Z (BUF_X16)
+   0.170    1.649 ^ _218527_/ZN (AND4_X2)
+   0.039    1.688 v _218530_/ZN (AOI211_X2)
+   0.340    2.028 v _218534_/ZN (OR3_X1)
+   0.137    2.165 v _218697_/ZN (AND3_X1)
+   0.364    2.529 ^ _218699_/ZN (OAI33_X1)
+   0.119    2.648 ^ rebuffer1964/Z (BUF_X4)
+   0.128    2.775 ^ _218871_/ZN (XNOR2_X1)
+   0.055    2.830 v _218872_/ZN (NOR2_X1)
+   0.378    3.208 ^ _218886_/ZN (OAI33_X1)
+   0.122    3.331 ^ rebuffer1977/Z (BUF_X4)
+   0.052    3.383 v _218890_/Z (XOR2_X2)
+   0.214    3.596 v _218894_/Z (XOR2_X2)
+   0.327    3.924 ^ _218895_/ZN (NOR4_X1)
+   0.125    4.049 v _218898_/ZN (OAI33_X1)
+   0.104    4.153 v rebuffer1935/Z (BUF_X4)
+   0.226    4.379 ^ _218900_/ZN (NOR2_X1)
+   0.060    4.439 v _218906_/ZN (NOR3_X4)
+   0.265    4.704 ^ _219017_/ZN (AOI211_X2)
+   0.118    4.822 v _164528_/ZN (OAI33_X1)
+   0.095    4.917 v rebuffer1976/Z (BUF_X4)
+   0.251    5.168 ^ _164531_/ZN (OAI21_X1)
+   0.080    5.248 v _164542_/ZN (AOI21_X4)
+   0.241    5.489 ^ _164545_/ZN (AOI211_X2)
+   0.111    5.600 v _164549_/ZN (OAI33_X1)
+   0.094    5.695 v rebuffer1959/Z (BUF_X4)
+   0.260    5.955 ^ _164553_/ZN (OAI21_X1)
+   0.089    6.045 v _164556_/ZN (AOI21_X4)
+   0.253    6.298 ^ _164640_/ZN (AOI211_X2)
+   0.112    6.410 v _174765_/ZN (OAI33_X1)
+   0.102    6.512 v rebuffer2154/Z (BUF_X4)
+   0.078    6.590 v rebuffer1934/Z (BUF_X4)
+   0.263    6.853 ^ _174766_/ZN (NOR2_X1)
+   0.052    6.905 v _174822_/ZN (NOR3_X4)
+   0.253    7.157 ^ _178500_/ZN (AOI211_X2)
+   0.109    7.266 v _178947_/ZN (OAI33_X1)
+   0.095    7.361 v rebuffer2212/Z (BUF_X4)
+   0.173    7.534 ^ _178975_/ZN (OAI21_X2)
+   0.068    7.602 v _178997_/ZN (AOI21_X4)
+   0.256    7.858 ^ _179011_/ZN (AOI211_X2)
+   0.105    7.963 v _179013_/ZN (OAI33_X1)
+   0.094    8.057 v rebuffer1987/Z (BUF_X4)
+   0.242    8.299 ^ _179016_/ZN (OAI21_X1)
+   0.074    8.373 v _179068_/ZN (AOI21_X4)
+   0.255    8.629 ^ _179142_/ZN (AOI211_X2)
+   0.104    8.733 v _184036_/ZN (OAI33_X1)
+   0.097    8.830 v rebuffer2226/Z (BUF_X4)
+   0.171    9.001 ^ _184085_/ZN (OAI21_X1)
+   0.080    9.081 v _184130_/ZN (AOI21_X1)
+   0.240    9.321 ^ _184132_/ZN (AOI21_X1)
+   0.171    9.492 ^ _184212_/ZN (XNOR2_X1)
+   0.181    9.673 ^ _184214_/ZN (XNOR2_X1)
+   0.175    9.848 ^ _203590_/ZN (XNOR2_X1)
+   0.069    9.917 v _203591_/ZN (OAI21_X1)
+   0.211   10.128 ^ _203592_/ZN (AOI21_X1)
+   0.001   10.129 ^ u_array.g_row[2].g_col[1].pe_inst.psum0_out[30]_reg/D (DFF_X1)
+           10.129   data arrival time
+
+  10.000   10.000   clock clk (rise edge)
+   0.712   10.712   clock network delay (propagated)
+   0.000   10.712   clock reconvergence pessimism
+           10.712 ^ u_array.g_row[2].g_col[1].pe_inst.psum0_out[30]_reg/CK (DFF_X1)
+  -0.105   10.607   library setup time
+           10.607   data required time
+-----------------------------------------------------------
+           10.607   data required time
+          -10.129   data arrival time
+-----------------------------------------------------------
+            0.478   slack (MET)
+
+
+Startpoint: out_wr_addr_flat[8]_reg
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: out_wr_addr_flat[8]_reg
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+Corner: fast
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.153    0.153   clock network delay (propagated)
+   0.000    0.153 ^ out_wr_addr_flat[8]_reg/CK (DFF_X1)
+   0.043    0.195 v out_wr_addr_flat[8]_reg/QN (DFF_X1)
+   0.009    0.205 ^ _200172_/ZN (NAND2_X1)
+   0.009    0.213 v _200175_/ZN (OAI21_X1)
+   0.000    0.214 v out_wr_addr_flat[8]_reg/D (DFF_X1)
+            0.214   data arrival time
+
+   0.000    0.000   clock clk (rise edge)
+   0.153    0.153   clock network delay (propagated)
+   0.000    0.153   clock reconvergence pessimism
+            0.153 ^ out_wr_addr_flat[8]_reg/CK (DFF_X1)
+   0.004    0.157   library hold time
+            0.157   data required time
+-----------------------------------------------------------
+            0.157   data required time
+           -0.214   data arrival time
+-----------------------------------------------------------
+            0.056   slack (MET)
+
+
+wns max 0.00
+tns max 0.00

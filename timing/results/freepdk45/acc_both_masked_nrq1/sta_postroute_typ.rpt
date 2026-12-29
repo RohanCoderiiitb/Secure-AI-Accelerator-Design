@@ -1,0 +1,348 @@
+Startpoint: sat1_q[1]_reg (rising edge-triggered flip-flop clocked by clk)
+Endpoint: requant_sat_flat[1] (output port clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                            0.000    0.000   clock clk (rise edge)
+                            0.296    0.296   clock network delay (propagated)
+                   0.018    0.000    0.296 ^ sat1_q[1]_reg/CK (DFF_X1)
+     2    3.458    0.012    0.096    0.392 ^ sat1_q[1]_reg/Q (DFF_X1)
+     1   10.175    0.059    0.089    0.481 ^ _42890_/Z (XOR2_X1)
+                   0.059    0.001    0.482 ^ requant_sat_flat[1] (out)
+                                     0.482   data arrival time
+
+                           10.000   10.000   clock clk (rise edge)
+                            0.000   10.000   clock network delay (propagated)
+                            0.000   10.000   clock reconvergence pessimism
+                           -2.000    8.000   output external delay
+                                     8.000   data required time
+---------------------------------------------------------------------------------
+                                     8.000   data required time
+                                    -0.482   data arrival time
+---------------------------------------------------------------------------------
+                                     7.518   slack (MET)
+
+
+Startpoint: u_rqs.g_core[0].rnd[185]_reg
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: u_rqs.g_core[0].u_core.b0[19]_reg
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.292    0.292   clock network delay (propagated)
+   0.000    0.292 ^ u_rqs.g_core[0].rnd[185]_reg/CK (DFF_X1)
+   0.098    0.391 v u_rqs.g_core[0].rnd[185]_reg/Q (DFF_X1)
+   0.001    0.391 v u_rqs.g_core[0].u_core.b0[19]_reg/D (DFF_X1)
+            0.391   data arrival time
+
+   0.000    0.000   clock clk (rise edge)
+   0.303    0.303   clock network delay (propagated)
+   0.000    0.303   clock reconvergence pessimism
+            0.303 ^ u_rqs.g_core[0].u_core.b0[19]_reg/CK (DFF_X1)
+   0.006    0.309   library hold time
+            0.309   data required time
+-----------------------------------------------------------
+            0.309   data required time
+           -0.391   data arrival time
+-----------------------------------------------------------
+            0.083   slack (MET)
+
+
+max_delay/setup group clk
+
+                                     Required  Actual
+Endpoint                               Delay   Delay   Slack
+------------------------------------------------------------
+requant_sat_flat[1] (output)            8.00    0.48    7.52 (MET)
+requant_sat_flat[0] (output)            8.00    0.47    7.53 (MET)
+requant_sat_flat[3] (output)            8.00    0.47    7.53 (MET)
+requant_sat_flat[4] (output)            8.00    0.47    7.53 (MET)
+requant_sat_flat[2] (output)            8.00    0.47    7.53 (MET)
+done (output)                           8.00    0.42    7.58 (MET)
+of_rd_data_flat[36] (output)            8.00    0.42    7.58 (MET)
+of_rd_data_flat[35] (output)            8.00    0.41    7.59 (MET)
+of_rd_data_flat[8] (output)             8.00    0.41    7.59 (MET)
+of_rd_data_flat[10] (output)            8.00    0.41    7.59 (MET)
+of_rd_data_flat[3] (output)             8.00    0.41    7.59 (MET)
+of_rd_data_flat[14] (output)            8.00    0.41    7.59 (MET)
+of_rd_data_flat[4] (output)             8.00    0.41    7.59 (MET)
+of_rd_data_flat[37] (output)            8.00    0.41    7.59 (MET)
+of_rd_data_flat[33] (output)            8.00    0.40    7.60 (MET)
+of_rd_data_flat[19] (output)            8.00    0.40    7.60 (MET)
+of_rd_data_flat[29] (output)            8.00    0.40    7.60 (MET)
+of_rd_data_flat[7] (output)             8.00    0.40    7.60 (MET)
+of_rd_data_flat[39] (output)            8.00    0.40    7.60 (MET)
+of_rd_data_flat[31] (output)            8.00    0.40    7.60 (MET)
+
+min_delay/hold group clk
+
+                                     Required  Actual
+Endpoint                               Delay   Delay   Slack
+------------------------------------------------------------
+u_rqs.g_core[0].u_core.b0[19]_reg/D (DFF_X1)    0.31    0.39    0.08 (MET)
+u_rqs.g_core[0].u_core.b0[13]_reg/D (DFF_X1)    0.31    0.39    0.08 (MET)
+u_rqs.g_core[0].u_core.a1[20]_reg/D (DFF_X1)    0.31    0.39    0.08 (MET)
+u_rqs.g_core[0].u_core.b0[20]_reg/D (DFF_X1)    0.30    0.39    0.08 (MET)
+u_rqs.g_core[0].u_core.sv0c[0]_reg/D (DFF_X1)    0.31    0.39    0.08 (MET)
+u_rqs.g_core[0].u_core.u_x.g_r.s[0][37]_reg/D (DFF_X1)    0.30    0.38    0.08 (MET)
+u_rqs.g_core[0].u_core.ct[16][1]_reg/D (DFF_X1)    0.30    0.39    0.08 (MET)
+u_rqs.g_core[0].u_act.g_d.dl[1][10]_reg/D (DFF_X1)    0.30    0.39    0.08 (MET)
+u_rqs.g_core[0].u_core.u_t.g_lv[0].g_k[10].g_comb.u_a.g_r.ri0_reg/D (DFF_X1)    0.31    0.40    0.09 (MET)
+u_rqs.g_core[0].u_core.r1q[28]_reg/D (DFF_X1)    0.30    0.38    0.09 (MET)
+u_rqs.g_core[0].u_core.r1q[29]_reg/D (DFF_X1)    0.29    0.38    0.09 (MET)
+u_rqs.g_core[0].u_act.xe1[1]_reg/D (DFF_X1)    0.30    0.39    0.09 (MET)
+u_rqs.g_core[0].u_core.a1[2]_reg/D (DFF_X1)    0.31    0.40    0.09 (MET)
+u_rqs.g_core[0].u_core.r1q[25]_reg/D (DFF_X1)    0.29    0.38    0.09 (MET)
+u_rqs.g_core[0].u_core.r1q[31]_reg/D (DFF_X1)    0.29    0.38    0.09 (MET)
+u_rqs.g_core[0].u_core.r1q[21]_reg/D (DFF_X1)    0.29    0.38    0.09 (MET)
+u_rqs.g_core[0].u_core.r1q[30]_reg/D (DFF_X1)    0.30    0.38    0.09 (MET)
+u_rqs.g_core[0].u_core.r1q[24]_reg/D (DFF_X1)    0.29    0.38    0.09 (MET)
+u_rqs.g_core[0].u_core.a1[29]_reg/D (DFF_X1)    0.31    0.40    0.09 (MET)
+u_rqs.g_core[0].u_core.b0[24]_reg/D (DFF_X1)    0.30    0.39    0.09 (MET)
+
+max slew
+
+Pin                                    Limit    Slew   Slack
+------------------------------------------------------------
+_31040_/ZN                              0.20    0.20   -0.00 (VIOLATED)
+
+max capacitance
+
+Pin                                    Limit     Cap   Slack
+------------------------------------------------------------
+_46538_/ZN                             60.73   86.46  -25.73 (VIOLATED)
+
+fanout553/Z                            60.65   83.62  -22.96 (VIOLATED)
+
+fanout612/Z                            60.65   83.28  -22.63 (VIOLATED)
+
+_52237_/ZN                             60.58   80.60  -20.03 (VIOLATED)
+
+fanout395/Z                            60.65   78.46  -17.81 (VIOLATED)
+
+_31040_/ZN                            111.54  127.84  -16.30 (VIOLATED)
+
+_37494_/ZN                             53.41   68.72  -15.31 (VIOLATED)
+
+fanout70/Z                             60.65   75.57  -14.92 (VIOLATED)
+
+fanout334/Z                            60.65   75.38  -14.73 (VIOLATED)
+
+_49641_/ZN                            111.54  125.99  -14.44 (VIOLATED)
+
+u_bscale.st[2]_reg/Q                   60.73   74.14  -13.41 (VIOLATED)
+
+_40850_/ZN                             59.36   72.74  -13.39 (VIOLATED)
+
+_47465_/ZN                             59.36   71.64  -12.29 (VIOLATED)
+
+fanout265/Z                            60.65   72.91  -12.25 (VIOLATED)
+
+_41262_/ZN                             23.23   34.51  -11.28 (VIOLATED)
+
+fanout470/Z                            60.65   71.71  -11.05 (VIOLATED)
+
+fanout564/Z                            60.65   70.55   -9.90 (VIOLATED)
+
+fanout442/Z                            60.65   69.75   -9.09 (VIOLATED)
+
+_30144_/Z                              60.50   69.28   -8.78 (VIOLATED)
+
+_41551_/ZN                             26.05   34.56   -8.51 (VIOLATED)
+
+fanout567/Z                            60.65   69.13   -8.47 (VIOLATED)
+
+fanout279/Z                            60.65   68.57   -7.92 (VIOLATED)
+
+u_rqs.g_core[0].u_core.ct[7][2]_reg/Q   60.73   68.55   -7.82 (VIOLATED)
+
+_37431_/ZN                             26.05   33.77   -7.71 (VIOLATED)
+
+fanout588/Z                            60.65   68.27   -7.62 (VIOLATED)
+
+_30147_/ZN                             53.41   60.93   -7.53 (VIOLATED)
+
+_41817_/ZN                             23.23   30.69   -7.45 (VIOLATED)
+
+_34117_/ZN                             59.36   66.80   -7.44 (VIOLATED)
+
+_32110_/ZN                             26.02   33.44   -7.42 (VIOLATED)
+
+fanout585/Z                            60.65   68.08   -7.42 (VIOLATED)
+
+out_wr_en[4]_reg/Q                     60.73   67.77   -7.04 (VIOLATED)
+
+_37340_/Z                              60.50   67.51   -7.01 (VIOLATED)
+
+_37949_/ZN                             26.05   32.86   -6.81 (VIOLATED)
+
+fanout618/Z                            60.65   67.44   -6.78 (VIOLATED)
+
+_32105_/Z                              25.33   31.97   -6.65 (VIOLATED)
+
+_37376_/ZN                             26.05   32.69   -6.63 (VIOLATED)
+
+_46479_/ZN                             59.36   65.94   -6.58 (VIOLATED)
+
+fanout596/Z                            60.65   67.18   -6.53 (VIOLATED)
+
+fanout205/Z                            60.65   66.92   -6.26 (VIOLATED)
+
+_49047_/ZN                             41.50   47.68   -6.17 (VIOLATED)
+
+fanout83/Z                             60.65   66.80   -6.15 (VIOLATED)
+
+fanout473/Z                            60.65   66.64   -5.99 (VIOLATED)
+
+_30868_/ZN                             25.33   31.31   -5.98 (VIOLATED)
+
+u_array.g_row[1].g_col[1].pe_inst/act_out[3]_reg/Q   60.73   66.69   -5.96 (VIOLATED)
+
+u_rqs.g_core[0].u_core.ct[7][1]_reg/Q   60.73   66.53   -5.80 (VIOLATED)
+
+fanout315/Z                            60.65   66.33   -5.67 (VIOLATED)
+
+_35396_/ZN                             59.36   64.82   -5.47 (VIOLATED)
+
+fanout477/Z                            60.65   65.97   -5.31 (VIOLATED)
+
+u_array.g_row[2].g_col[1].pe_inst/act_out[3]_reg/Q   60.73   65.98   -5.25 (VIOLATED)
+
+fanout455/Z                            60.65   65.87   -5.22 (VIOLATED)
+
+fanout591/Z                            60.65   65.78   -5.12 (VIOLATED)
+
+fanout495/Z                            60.65   65.75   -5.09 (VIOLATED)
+
+fanout163/Z                            60.65   65.74   -5.09 (VIOLATED)
+
+_48041_/ZN                             16.02   21.07   -5.05 (VIOLATED)
+
+_41285_/ZN                             59.36   64.36   -5.01 (VIOLATED)
+
+fanout257/Z                            60.65   65.53   -4.88 (VIOLATED)
+
+_44006_/ZN                             26.02   30.76   -4.74 (VIOLATED)
+
+u_array.g_row[1].g_col[1].pe_inst/act_out[5]_reg/Q   60.73   65.41   -4.68 (VIOLATED)
+
+fanout281/Z                            60.65   65.27   -4.61 (VIOLATED)
+
+_48496_/ZN                             11.48   16.09   -4.61 (VIOLATED)
+
+_48950_/ZN                             60.58   65.14   -4.56 (VIOLATED)
+
+fanout493/Z                            60.65   65.17   -4.51 (VIOLATED)
+
+u_array.g_row[1].g_col[1].pe_inst/act_out[0]_reg/Q   60.73   65.06   -4.33 (VIOLATED)
+
+fanout456/Z                            60.65   64.76   -4.11 (VIOLATED)
+
+fanout342/Z                            60.65   64.65   -3.99 (VIOLATED)
+
+fanout380/Z                            60.65   64.60   -3.95 (VIOLATED)
+
+_37346_/Z                              60.50   64.44   -3.94 (VIOLATED)
+
+_47049_/Z                              60.50   64.08   -3.58 (VIOLATED)
+
+_31035_/ZN                             26.05   29.59   -3.53 (VIOLATED)
+
+_38250_/ZN                             26.02   29.51   -3.49 (VIOLATED)
+
+fanout54/Z                             60.65   64.13   -3.47 (VIOLATED)
+
+_46443_/ZN                             59.36   62.77   -3.41 (VIOLATED)
+
+fanout453/Z                            60.65   64.05   -3.40 (VIOLATED)
+
+u_array.g_row[1].g_col[1].pe_inst/act_out[1]_reg/Q   60.73   64.07   -3.34 (VIOLATED)
+
+_47331_/ZN                             59.36   62.51   -3.16 (VIOLATED)
+
+fanout514/Z                            60.65   63.67   -3.01 (VIOLATED)
+
+_30817_/ZN                             59.36   62.33   -2.98 (VIOLATED)
+
+_47639_/ZN                             23.23   26.13   -2.90 (VIOLATED)
+
+fanout592/Z                            60.65   63.52   -2.87 (VIOLATED)
+
+_48171_/ZN                             11.48   14.17   -2.69 (VIOLATED)
+
+_52692_/ZN                             16.02   18.67   -2.65 (VIOLATED)
+
+_49314_/ZN                             60.73   63.38   -2.65 (VIOLATED)
+
+_48208_/ZN                             16.02   18.63   -2.61 (VIOLATED)
+
+_38485_/ZN                             25.33   27.92   -2.59 (VIOLATED)
+
+_47067_/ZN                             26.05   28.64   -2.59 (VIOLATED)
+
+_37534_/ZN                             11.48   14.07   -2.58 (VIOLATED)
+
+_49968_/ZN                             41.50   44.05   -2.54 (VIOLATED)
+
+_52982_/ZN                             59.36   61.79   -2.43 (VIOLATED)
+
+fanout480/Z                            60.65   62.92   -2.27 (VIOLATED)
+
+_46436_/ZN                             26.02   28.26   -2.24 (VIOLATED)
+
+fanout91/Z                             60.65   62.86   -2.21 (VIOLATED)
+
+_45670_/ZN                             11.48   13.69   -2.21 (VIOLATED)
+
+_48097_/ZN                             16.02   18.06   -2.04 (VIOLATED)
+
+_30918_/ZN                             31.74   33.75   -2.02 (VIOLATED)
+
+_47902_/ZN                             16.02   17.92   -1.90 (VIOLATED)
+
+fanout250/Z                            60.65   62.50   -1.84 (VIOLATED)
+
+_46489_/ZN                             59.36   61.20   -1.84 (VIOLATED)
+
+u_array.g_row[0].g_col[1].pe_inst/act_out[3]_reg/Q   60.73   62.48   -1.75 (VIOLATED)
+
+_35295_/ZN                             60.58   62.31   -1.73 (VIOLATED)
+
+fanout307/Z                            60.65   62.36   -1.71 (VIOLATED)
+
+_47217_/ZN                             59.36   61.02   -1.67 (VIOLATED)
+
+fanout332/Z                            60.65   62.20   -1.54 (VIOLATED)
+
+_44679_/ZN                             26.02   27.42   -1.40 (VIOLATED)
+
+rst_n_reg/QN                           60.27   61.63   -1.36 (VIOLATED)
+
+_48838_/ZN                             11.48   12.83   -1.35 (VIOLATED)
+
+_48235_/ZN                             16.02   17.36   -1.33 (VIOLATED)
+
+u_array.g_row[4].g_col[0].pe_inst/_1661_/ZN   26.70   28.03   -1.33 (VIOLATED)
+
+_43309_/Z                              25.33   26.60   -1.27 (VIOLATED)
+
+u_load_ctrl.wrow[2]_reg/Q              60.73   61.99   -1.26 (VIOLATED)
+
+_47573_/ZN                             23.23   24.45   -1.22 (VIOLATED)
+
+_53115_/ZN                             60.27   61.42   -1.14 (VIOLATED)
+
+_49848_/ZN                             16.02   17.15   -1.13 (VIOLATED)
+
+_45000_/ZN                             26.02   27.13   -1.11 (VIOLATED)
+
+_47986_/ZN                             16.02   17.13   -1.10 (VIOLATED)
+
+fanout374/Z                            60.65   61.66   -1.01 (VIOLATED)
+

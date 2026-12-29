@@ -4,6 +4,7 @@ Example: run_adla.py --npz ../traces/pe_act.npz --compare --profile --plot ../ou
 
 import argparse
 import csv
+import fcntl
 import os
 
 import numpy as np
@@ -30,7 +31,7 @@ def load(npz_path):
     return d, meta
 
 
-def do_plots(outprefix, ad_by, t_by, ttd_by, thr_t, npz=""):
+def do_plots(outprefix, ad_by, t_by, ttd_by, thr_t, npz="", sweep_by=None):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -50,7 +51,7 @@ def do_plots(outprefix, ad_by, t_by, ttd_by, thr_t, npz=""):
         s = np.maximum(r["stat"], 0.0)
         ax.plot(cycles, s, lw=1.4, color="darkorange")
         ax.axhline(r["threshold"], color="r", ls="--", lw=1.0,
-                   label="perm. thr = %.2f" % r["threshold"])
+                   label="thr = %.2f" % r["threshold"])
         ax.fill_between(cycles, r["threshold"], s, where=(s > r["threshold"]),
                         alpha=0.25, color="red", label="detected")
         ax.set_ylabel("$A^2$ (%s)" % p)
@@ -106,6 +107,25 @@ def do_plots(outprefix, ad_by, t_by, ttd_by, thr_t, npz=""):
         fig.savefig(outprefix + "_adla_ttd.png", dpi=140)
         plt.close(fig)
 
+    # --- paper Fig. 1: maximum over the trace against the number of traces ---
+    if sweep_by:
+        fig, axes = plt.subplots(len(PROXIES), 1, figsize=(9, 8), sharex=True)
+        for ax, p in zip(np.atleast_1d(axes), PROXIES):
+            x, a, t = (np.array(v, dtype=float) for v in zip(*sweep_by[p]))
+            ax.plot(x, t / thr_t, lw=1.3, label="TVLA  max |t|/4.5", color="steelblue")
+            ax.plot(x, a / ad_by[p]["threshold"], lw=1.3, label="ADLA  max $A^2$/thr", color="darkorange")
+            ax.axhline(1.0, color="r", ls="--", lw=1.0)
+            ax.set_ylabel(p)
+            ax.set_ylim(bottom=0)
+            ax.legend(fontsize=7, loc="upper left")
+            ax.grid(alpha=0.3)
+        np.atleast_1d(axes)[-1].set_xlabel("number of traces (fixed + random)")
+        fig.suptitle(plot_title(npz, "ADLA and TVLA maximum against the number of traces",
+                                "ADLA and TVLA maximum against the number of traces"))
+        fig.tight_layout()
+        fig.savefig(outprefix + "_adla_sweep.png", dpi=140)
+        plt.close(fig)
+
     print("[plot] wrote %s_adla*.png" % outprefix)
 
 
@@ -114,17 +134,14 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--npz", required=True)
     ap.add_argument("--null", action="store_true")
-    ap.add_argument("--alpha", type=float, default=adla.DEFAULT_ALPHA)
-    ap.add_argument("--perm", type=int, default=500,
-                    help="label permutations for the empirical threshold")
+    ap.add_argument("--sweep", type=int, default=0,
+                    help="also plot max A^2 at this many trace counts (the paper uses 100)")
     ap.add_argument("--compare", action="store_true",
                     help="also run Welch's t and report cycle-by-cycle agreement")
     ap.add_argument("--ttd", action="store_true")
     ap.add_argument("--snrs", type=float, nargs="*", default=None)
     ap.add_argument("--repeats", type=int, default=15)
     ap.add_argument("--noise-snr", type=float, default=None)
-    ap.add_argument("--raw", action="store_true",
-                    help="report raw A^2 instead of the standardised statistic")
     ap.add_argument("--profile", action="store_true")
     ap.add_argument("--plot", default=None)
     ap.add_argument("--csv", default=None)
@@ -134,7 +151,6 @@ def main():
     d, meta = load(args.npz)
     labels = d["labels"]
     T = meta["capture_cycles"]
-    norm = not args.raw
 
     print("=" * 76)
     print("ADLA  dut=%s  mode=%s  target=%s" % (meta["dut"], meta["mode"],
@@ -142,10 +158,9 @@ def main():
     print("      %d cycles @ %.1f ns, %d fixed / %d random traces"
           % (T, meta["clk_period_ns"], int((labels == 0).sum()),
              int((labels == 1).sum())))
-    print("      statistic: Scholz-Stephens midrank-corrected two-sample A^2 %s"
-          % ("(standardised)" if norm else "(raw)"))
-    print("      threshold: empirical, %d label permutations, alpha=%g"
-          % (args.perm, args.alpha))
+    print("      statistic: raw two-sample A^2, Eq. (3) of arXiv 2603.18647, all traces")
+    print("      threshold: tau_A = %.2f at every cycle (alpha = %.1e, same as |t| > 4.5)"
+          % (adla.TAU_A, adla.ALPHA))
     print("=" * 76)
 
     rng = np.random.default_rng(args.seed)
@@ -162,8 +177,7 @@ def main():
         ok = True
         degen = False
         for p in PROXIES:
-            r = adla.null_check(P_by[p], labels, alpha=args.alpha,
-                                n_perm=args.perm, seed=args.seed, normalize=norm)
+            r = adla.null_check(P_by[p], labels, seed=args.seed)
             ad_by[p] = r
             print("  %-8s max A2 = %9.2f   threshold = %7.2f   "
                   "%d/%d samples over   [%s]"
@@ -173,25 +187,18 @@ def main():
             degen |= r["degenerate"]
 
         if degen:
-            print("\n  Across-trace variance is identically zero, so every pooled\n"
-                  "  sample has a single distinct value and A^2 = 0 by construction.\n"
-                  "  This is the ADLA counterpart of t = 0 and carries the same\n"
-                  "  meaning: the flush leaves no carryover and the group label is\n"
-                  "  nowhere in the capture. Note that scipy.stats.anderson_ksamp\n"
-                  "  raises ValueError on this input; adla.py returns 0 instead.\n"
+            print("\n  A proxy has the same value in every trace, so A^2 = 0 by definition there.\n"
                   "  Re-run with --noise-snr 1 to exercise the statistic itself.")
         print("\n  %s" % ("Null test PASSES." if ok else
                           "NULL TEST FAILS -- do not interpret fixed-vs-random."))
     else:
         print("\nFIXED vs RANDOM")
         for p in PROXIES:
-            r = adla.detect(P_by[p], labels, alpha=args.alpha,
-                            n_perm=args.perm, seed=args.seed, normalize=norm)
+            r = adla.detect(P_by[p], labels, seed=args.seed)
             ad_by[p] = r
             print(adla.format_report(p, r))
             if r["detected"]:
-                print("           leaking cycles (half-split confirmed): %s"
-                      % r["confirmed_cycles"])
+                print("           leaking cycles: %s" % r["leaking_cycles"])
 
     # ---- side-by-side with Welch's t on the identical data ----
     t_by = {}
@@ -226,10 +233,8 @@ def main():
         for p in PROXIES:
             rows = []
             for i, s in enumerate(snrs):
-                n, curve = adla.ttd(P_by[p], labels, snr=s, alpha=args.alpha,
-                                    repeats=args.repeats, seed=args.seed + i,
-                                    n_perm=max(args.perm // 5, 100),
-                                    add_noise=tvla.add_noise)
+                n, curve = adla.ttd(P_by[p], labels, snr=s, repeats=args.repeats,
+                                    seed=args.seed + i, add_noise=tvla.add_noise)
                 rows.append({"snr": s, "ttd": n, "curve": curve})
             ttd_by[p] = rows
         for i, s in enumerate(snrs):
@@ -238,32 +243,39 @@ def main():
             print("  %-10s %-12s %-12s %-12s"
                   % ("inf" if not np.isfinite(s) else "%g" % s, *cells))
 
+    sweep_by = {}
+    if args.sweep and not args.null:
+        for p in PROXIES:
+            sweep_by[p] = adla.sweep(P_by[p], labels, points=args.sweep, seed=args.seed,
+                                     extra=lambda F, R: float(np.nanmax(np.abs(tvla.welch_t(F, R)[0]))))
+        if args.plot:
+            with open(args.plot + "_adla_sweep.csv", "w", newline="") as fh:
+                w = csv.writer(fh)
+                w.writerow(["proxy", "traces", "max_A2", "max_abs_t"])
+                for p in PROXIES:
+                    w.writerows([p, n, "%.4f" % a, "%.4f" % t] for n, a, t in sweep_by[p])
+
     if args.plot:
         do_plots(args.plot, ad_by, t_by, ttd_by,
-                 tvla.threshold_for(T), args.npz)
+                 tvla.threshold_for(T), args.npz, sweep_by)
 
     if args.csv:
-        new = not os.path.exists(args.csv)
         with open(args.csv, "a", newline="") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)          # several runs may append at the same time
+            fh.seek(0, os.SEEK_END)
             w = csv.writer(fh)
-            if new:
+            if fh.tell() == 0:
                 w.writerow(["npz", "dut", "mode", "target", "proxy", "n_fixed",
                             "n_random", "cycles", "alpha", "threshold",
-                            "max_A2", "argmax_cycle", "n_leaking",
-                            "n_confirmed", "degenerate"])
+                            "max_A2", "argmax_cycle", "n_leaking", "degenerate"])
             for p in PROXIES:
                 r = ad_by[p]
                 w.writerow([args.npz, meta["dut"], meta["mode"],
                             meta["tvla_target"], p, r["n_fixed"], r["n_random"],
-                            r["n_samples"], args.alpha, "%.4f" % r["threshold"],
+                            r["n_samples"], "%.1e" % adla.ALPHA, "%.4f" % r["threshold"],
                             "%.4f" % r["max_stat"], r["argmax_cycle"],
-                            r["n_leaking"], r["n_confirmed"],
-                            int(r["degenerate"])])
+                            r["n_leaking"], int(r["degenerate"])])
         print("[csv] appended to %s" % args.csv)
-
-    print("\nReminder: Tier 0. ADLA's distribution sensitivity is what makes it\n"
-          "worth running on MASKED designs, where means are equalised by\n"
-          "construction. On unprotected RTL it mostly confirms what TVLA said.")
 
 
 if __name__ == "__main__":

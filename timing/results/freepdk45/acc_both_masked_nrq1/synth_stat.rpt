@@ -1,0 +1,185 @@
+
+36. Printing statistics.
+
+=== flexnn_top_protected ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+    40966        - wires
+    41325        - wire bits
+    11129        - public wires
+    11488        - public wire bits
+       23        - ports
+      382        - port bits
+    31937 6.58E+04 cells
+     1448 1.54E+03   AND2_X1
+      270    359.1   AND3_X1
+       30    47.88   AND4_X1
+        6   14.364   AOI211_X2
+     2212 2.35E+03   AOI21_X1
+      137  218.652   AOI221_X1
+        8   17.024   AOI222_X1
+      410    545.3   AOI22_X1
+        5     3.99   BUF_X1
+     7788 3.52E+04   DFF_X1
+     1215   646.38   INV_X1
+        1    0.532   LOGIC0_X1
+     4015  7475.93   MUX2_X1
+     2490  1987.02   NAND2_X1
+      431  458.584   NAND3_X1
+       26    34.58   NAND4_X1
+     2206 1.76E+03   NOR2_X1
+      282  300.048   NOR3_X1
+       22    29.26   NOR4_X1
+       43  102.942   OAI211_X2
+     2436 2.59E+03   OAI21_X1
+      114  181.944   OAI221_X1
+        3    6.384   OAI222_X1
+      143   190.19   OAI22_X1
+       92  171.304   OAI33_X1
+      339  360.696   OR2_X1
+      186   247.38   OR3_X1
+       12   19.152   OR4_X1
+     3014 4.81E+03   XNOR2_X1
+     2553 4.07E+03   XOR2_X1
+       30        - submodules
+       25        -   $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\processing_element_wshare
+        5        -   $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\shadow_pe
+
+   Chip area for module '\flexnn_top_protected': 65767.436000
+     of which used for sequential elements: 35217.336000 (53.55%)
+
+=== $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\shadow_pe ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      891        - wires
+      952        - wire bits
+       93        - public wires
+      154        - public wire bits
+        6        - ports
+       67        - port bits
+      832 1.14E+03 cells
+       54   57.456   AND2_X1
+       33    43.89   AND3_X1
+        3    4.788   AND4_X1
+       84   89.376   AOI21_X1
+       14    18.62   AOI22_X1
+       72  325.584   DFF_X1
+       31   16.492   INV_X1
+      172  137.256   NAND2_X1
+       15    15.96   NAND3_X1
+        5     6.65   NAND4_X1
+       90    71.82   NOR2_X1
+        4    4.256   NOR3_X1
+        1    2.394   OAI211_X2
+       55    58.52   OAI21_X1
+        1    1.596   OAI221_X1
+        3     3.99   OAI22_X1
+        1    1.862   OAI33_X1
+       54   57.456   OR2_X1
+        4     5.32   OR3_X1
+        1    1.596   OR4_X1
+       91  145.236   XNOR2_X1
+       44   70.224   XOR2_X1
+
+   Chip area for module '$paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\shadow_pe': 1140.342000
+     of which used for sequential elements: 325.584000 (28.55%)
+
+=== $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\processing_element_wshare ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+      970        - wires
+     1056        - wire bits
+       98        - public wires
+      184        - public wire bits
+       11        - ports
+       97        - port bits
+      906 1.33E+03 cells
+       87   92.568   AND2_X1
+       27    35.91   AND3_X1
+        4    6.384   AND4_X1
+       75     79.8   AOI21_X1
+       13    17.29   AOI22_X1
+      100    452.2   DFF_X1
+       27   14.364   INV_X1
+       19   35.378   MUX2_X1
+      184  146.832   NAND2_X1
+       21   22.344   NAND3_X1
+        2     2.66   NAND4_X1
+       79   63.042   NOR2_X1
+        8    8.512   NOR3_X1
+        1    2.394   OAI211_X2
+       67   71.288   OAI21_X1
+        3     3.99   OAI22_X1
+       46   48.944   OR2_X1
+       10     13.3   OR3_X1
+       88  140.448   XNOR2_X1
+       45    71.82   XOR2_X1
+
+   Chip area for module '$paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\processing_element_wshare': 1329.468000
+     of which used for sequential elements: 452.200000 (34.01%)
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        |        +-Area including submodules.
+        |        | 
+    58747 1.05E+05 flexnn_top_protected
+      906 1.33E+03 $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\processing_element_wshare
+      832 1.14E+03 $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\shadow_pe
+
+        +----------Count including submodules.
+        |        +-Area including submodules.
+        |        | 
+    69671        - wires
+    72485        - wire bits
+    14044        - public wires
+    16858        - public wire bits
+      328        - ports
+     3142        - port bits
+        -        - memories
+        -        - memory bits
+        -        - processes
+    58747 1.05E+05 cells
+     3893 4.14E+03   AND2_X1
+     1110   1476.3   AND3_X1
+      145   231.42   AND4_X1
+        6   14.364   AOI211_X2
+     4507  4.8E+03   AOI21_X1
+      137  218.652   AOI221_X1
+        8   17.024   AOI222_X1
+      805  1070.65   AOI22_X1
+        5     3.99   BUF_X1
+    10648 4.82E+04   DFF_X1
+     2045  1087.94   INV_X1
+        1    0.532   LOGIC0_X1
+     4490  8360.38   MUX2_X1
+     7950   6344.1   NAND2_X1
+     1031  1.1E+03   NAND3_X1
+      101   134.33   NAND4_X1
+     4631  3.7E+03   NOR2_X1
+      502  534.128   NOR3_X1
+       22    29.26   NOR4_X1
+       73  174.762   OAI211_X2
+     4386 4.67E+03   OAI21_X1
+      119  189.924   OAI221_X1
+        3    6.384   OAI222_X1
+      233   309.89   OAI22_X1
+       97  180.614   OAI33_X1
+     1759 1.87E+03   OR2_X1
+      456   606.48   OR3_X1
+       17   27.132   OR4_X1
+     5669 9.05E+03   XNOR2_X1
+     3898 6.22E+03   XOR2_X1
+       30 3.89E+04 submodules
+       25  33236.7   $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\processing_element_wshare
+        5  5701.71   $paramod$860eb5fec1d335f8b8d82faa1205d14f7f4286e3\shadow_pe
+
+   Chip area for top module '\flexnn_top_protected': 104705.846000
+     of which used for sequential elements: 48150.256000 (45.99%)
+

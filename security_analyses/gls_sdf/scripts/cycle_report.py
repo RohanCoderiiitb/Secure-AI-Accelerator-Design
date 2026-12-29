@@ -110,14 +110,22 @@ def main():
         B = d["P_block"]                               # trace x block x cycle
         bnames = [str(x) for x in d["block_names"]]
         bt1 = np.zeros((len(bnames), ncyc)); bt2 = np.zeros((len(bnames), ncyc))
+        BF = d["P_block_func"] if "P_block_func" in d.files else None      # the same energy without glitches
+        bf1, bg1 = np.zeros_like(bt1), np.zeros_like(bt1)
         with open(args.out + "_blocks.csv", "w") as f:
-            f.write("cycle,block,mean_fixed,mean_random,t1,t2\n")
+            f.write("cycle,block,mean_fixed,mean_random,t1,t2%s\n" % (",t1_without_glitches,t1_glitches_only" if BF is not None else ""))
             for k, bn in enumerate(bnames):
                 x = B[:, k, :].astype(np.float64)
                 bt1[k], bt2[k] = t1(x, lab), t2(x, lab)
                 mf, mr = x[lab == 0].mean(axis=0), x[lab == 1].mean(axis=0)
+                if BF is not None:
+                    xf = BF[:, k, :].astype(np.float64)
+                    g = x - xf
+                    g[np.abs(g) < 1e-3] = 0.0              # float32 rounding, not a glitch
+                    bf1[k], bg1[k] = t1(xf, lab), t1(g, lab)
                 for c in range(ncyc):
-                    f.write("%d,%s,%.6g,%.6g,%.4f,%.4f\n" % (c, bn, mf[c], mr[c], bt1[k, c], bt2[k, c]))
+                    f.write("%d,%s,%.6g,%.6g,%.4f,%.4f" % (c, bn, mf[c], mr[c], bt1[k, c], bt2[k, c])
+                            + (",%.4f,%.4f" % (bf1[k, c], bg1[k, c]) if BF is not None else "") + "\n")
 
     # ------------------------------------------------ plain summary
     L = []
@@ -172,6 +180,11 @@ def main():
                 for k in order:
                     if score[k] > 0:
                         L.append("      %-40s %7.2f / %7.2f" % (bnames[k], bt1[k, c], bt2[k, c]))
+    if have_blocks and BF is not None:
+        L += ["", "max |t| 1st order per block (cycle):  all energy | without glitches | glitches only"]
+        for k in np.argsort(-np.abs(bt1).max(axis=1)):
+            L.append("   %-40s %6.2f (%3d) | %6.2f (%3d) | %6.2f (%3d)" % ((bnames[k],) + tuple(
+                v for a in (bt1, bf1, bg1) for v in (np.abs(a[k]).max(), np.abs(a[k]).argmax()))))
     with open(args.out + "_leaks.txt", "w") as f:
         f.write("\n".join(L) + "\n")
     print("\n".join(L[:12]))

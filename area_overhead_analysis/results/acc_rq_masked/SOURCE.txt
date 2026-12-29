@@ -1,1 +1,0 @@
-Copied from timing/results/acc_rq_masked_nrq1 (timing-closed MCMM flow, see timing/REPORT_v2.md). Large files (netlists, DEF, ODB, SPEF) are in that directory.

@@ -1,0 +1,933 @@
+Startpoint: u_array.act[3][1]_reg
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: u_array.g_row[0].g_col[3].pe_inst.psum1_out[30]_reg
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                            0.000    0.000   clock clk (rise edge)
+                            0.995    0.995   clock network delay (propagated)
+                   0.073    0.000    0.995 ^ u_array.act[3][1]_reg/CK (DFF_X1)
+     2   23.351    0.190    0.503    1.498 ^ u_array.act[3][1]_reg/Q (DFF_X1)
+    28   63.490    0.131    0.225    1.723 ^ fanout702/Z (BUF_X4)
+    23   45.530    0.097    0.184    1.907 ^ max_cap703/Z (BUF_X4)
+     8   18.706    0.161    0.345    2.252 ^ _266885_/ZN (AND4_X1)
+     2    4.868    0.041    0.266    2.518 v _266935_/Z (MUX2_X1)
+     2    2.997    0.040    0.216    2.734 v _266937_/Z (XOR2_X1)
+     2    2.725    0.022    0.136    2.870 v _266939_/ZN (AND3_X1)
+     3    4.767    0.302    0.401    3.270 ^ _266964_/ZN (OAI33_X1)
+     1    1.648    0.031    0.173    3.444 ^ _266965_/ZN (AND2_X1)
+     3    5.722    0.041    0.044    3.487 v _267013_/ZN (AOI21_X1)
+     1    2.551    0.035    0.214    3.701 v _267018_/Z (XOR2_X1)
+     3    4.476    0.045    0.148    3.849 v _267019_/ZN (XNOR2_X1)
+     3    4.356    0.055    0.354    4.203 v _267022_/ZN (OR3_X1)
+     3    5.878    0.165    0.271    4.474 ^ _267026_/ZN (AOI22_X1)
+     1    1.640    0.044    0.071    4.545 v _267056_/ZN (AOI211_X2)
+     3    6.297    0.345    0.413    4.958 ^ _267059_/ZN (OAI33_X1)
+     3    4.955    0.093    0.130    5.088 v _267074_/ZN (AOI21_X1)
+     1    1.630    0.102    0.207    5.294 ^ _267085_/ZN (NOR3_X1)
+     3    6.139    0.057    0.079    5.374 v _267089_/ZN (AOI21_X1)
+     4    7.795    0.173    0.235    5.609 ^ _267094_/ZN (OAI21_X1)
+     2    3.112    0.051    0.117    5.726 v _267123_/ZN (NAND3_X1)
+     2    3.617    0.216    0.346    6.072 ^ _267144_/ZN (AOI221_X1)
+     4    8.761    0.067    0.171    6.243 v _267148_/ZN (OAI33_X1)
+     2    2.817    0.089    0.162    6.406 ^ _267164_/ZN (OAI21_X1)
+     4    8.974    0.084    0.219    6.624 ^ _267168_/ZN (AND3_X1)
+     1    1.772    0.025    0.051    6.675 v _267174_/ZN (AOI211_X2)
+     3    7.112    0.367    0.432    7.108 ^ _267177_/ZN (OAI33_X1)
+     3    4.076    0.094    0.119    7.227 v _267182_/ZN (OAI21_X1)
+     3    7.026    0.173    0.255    7.482 ^ _267185_/ZN (AOI21_X1)
+     2    3.468    0.046    0.075    7.558 v _267187_/ZN (AOI211_X2)
+     3    5.772    0.330    0.397    7.955 ^ _267192_/ZN (OAI33_X1)
+     2    4.861    0.067    0.138    8.092 v _267242_/ZN (AOI21_X1)
+     3    6.002    0.141    0.242    8.334 ^ _308628_/ZN (NOR3_X2)
+     2    2.713    0.050    0.070    8.404 v _308673_/ZN (AOI211_X2)
+     3    7.270    0.371    0.492    8.896 ^ _308677_/ZN (OAI33_X1)
+     3    4.962    0.109    0.168    9.064 v _308710_/ZN (AOI22_X1)
+     2    5.019    0.192    0.321    9.384 ^ _308735_/ZN (NOR3_X1)
+     1    1.677    0.049    0.075    9.459 v _308738_/ZN (AOI21_X1)
+     2    3.692    0.092    0.138    9.597 ^ _308758_/ZN (NOR2_X1)
+     3    5.801    0.030    0.062    9.659 v _308762_/ZN (NOR2_X1)
+     2    3.652    0.115    0.157    9.816 ^ _308777_/ZN (AOI21_X1)
+     3    4.911    0.037    0.073    9.889 v _308778_/ZN (NOR3_X1)
+     3    6.308    0.160    0.245   10.135 ^ _308784_/ZN (AOI21_X1)
+     2    2.871    0.091    0.173   10.307 ^ _202229_/ZN (XNOR2_X1)
+     1    1.516    0.031    0.044   10.352 v _202230_/ZN (NOR2_X1)
+     1   10.502    0.337    0.456   10.808 ^ _202232_/ZN (NOR3_X1)
+                   0.337    0.001   10.809 ^ u_array.g_row[0].g_col[3].pe_inst.psum1_out[30]_reg/D (DFF_X1)
+                                    10.809   data arrival time
+
+                           10.000   10.000   clock clk (rise edge)
+                            0.971   10.971   clock network delay (propagated)
+                            0.000   10.971   clock reconvergence pessimism
+                                    10.971 ^ u_array.g_row[0].g_col[3].pe_inst.psum1_out[30]_reg/CK (DFF_X1)
+                           -0.149   10.822   library setup time
+                                    10.822   data required time
+---------------------------------------------------------------------------------
+                                    10.822   data required time
+                                   -10.809   data arrival time
+---------------------------------------------------------------------------------
+                                     0.013   slack (MET)
+
+
+Startpoint: g_post[0].u_requant.scaled[4]_reg
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: g_post[0].u_act.x_in[4]_reg
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.932    0.932   clock network delay (propagated)
+   0.000    0.932 ^ g_post[0].u_requant.scaled[4]_reg/CK (DFF_X1)
+   0.259    1.191 v g_post[0].u_requant.scaled[4]_reg/Q (DFF_X1)
+   0.047    1.238 ^ _184634_/ZN (INV_X1)
+   0.038    1.276 v _203226_/ZN (AOI21_X1)
+   0.000    1.276 v g_post[0].u_act.x_in[4]_reg/D (DFF_X1)
+            1.276   data arrival time
+
+   0.000    0.000   clock clk (rise edge)
+   0.990    0.990   clock network delay (propagated)
+   0.000    0.990   clock reconvergence pessimism
+            0.990 ^ g_post[0].u_act.x_in[4]_reg/CK (DFF_X1)
+   0.028    1.018   library hold time
+            1.018   data required time
+-----------------------------------------------------------
+            1.018   data required time
+           -1.276   data arrival time
+-----------------------------------------------------------
+            0.258   slack (MET)
+
+
+max_delay/setup group clk
+
+                                     Required  Actual
+Endpoint                               Delay   Delay   Slack
+------------------------------------------------------------
+u_array.g_row[0].g_col[3].pe_inst.psum1_out[30]_reg/D (DFF_X1)   10.82   10.81    0.01 (MET)
+g_post[1].u_requant.ph_s2[47]_reg/D (DFF_X1)   10.81   10.75    0.06 (MET)
+u_array.g_row[0].g_col[1].pe_inst.psum1_out[30]_reg/D (DFF_X1)   10.85   10.64    0.21 (MET)
+u_array.g_row[0].g_col[1].pe_inst.psum0_out[30]_reg/D (DFF_X1)   10.85   10.64    0.22 (MET)
+u_array.g_row[0].g_col[3].pe_inst.psum1_out[31]_reg/D (DFF_X1)   10.84   10.63    0.22 (MET)
+u_array.g_row[3].g_col[3].pe_inst.psum0_out[31]_reg/D (DFF_X1)   10.85   10.63    0.22 (MET)
+u_array.g_row[0].g_col[1].pe_inst.psum0_out[31]_reg/D (DFF_X1)   10.85   10.62    0.22 (MET)
+g_post[2].u_requant.ph_s2[45]_reg/D (DFF_X1)   10.86   10.63    0.22 (MET)
+g_post[2].u_requant.ph_s2[46]_reg/D (DFF_X1)   10.84   10.61    0.24 (MET)
+u_array.g_row[1].g_col[3].pe_inst.psum0_out[30]_reg/D (DFF_X1)   10.83   10.57    0.26 (MET)
+u_array.g_row[2].g_col[4].pe_inst.psum0_out[30]_reg/D (DFF_X1)   10.85   10.59    0.27 (MET)
+u_array.g_row[0].g_col[2].pe_inst.psum0_out[31]_reg/D (DFF_X1)   10.89   10.61    0.27 (MET)
+u_array.g_row[0].g_col[0].pe_inst.psum1_out[30]_reg/D (DFF_X1)   10.84   10.54    0.30 (MET)
+u_array.g_row[2].g_col[0].pe_inst.psum0_out[31]_reg/D (DFF_X1)   10.92   10.62    0.30 (MET)
+u_array.g_row[2].g_col[0].pe_inst.psum0_out[30]_reg/D (DFF_X1)   10.93   10.63    0.30 (MET)
+u_array.g_row[1].g_col[3].pe_inst.psum0_out[31]_reg/D (DFF_X1)   10.86   10.55    0.31 (MET)
+arr_psum1_out[31]_reg/D (DFF_X1)       10.90   10.59    0.31 (MET)
+g_post[2].u_requant.ph_s2[47]_reg/D (DFF_X1)   10.85   10.54    0.31 (MET)
+u_array.g_row[0].g_col[2].pe_inst.psum0_out[30]_reg/D (DFF_X1)   10.87   10.55    0.32 (MET)
+arr_psum1_out[95]_reg/D (DFF_X1)       10.90   10.58    0.32 (MET)
+
+min_delay/hold group clk
+
+                                     Required  Actual
+Endpoint                               Delay   Delay   Slack
+------------------------------------------------------------
+g_post[0].u_act.x_in[4]_reg/D (DFF_X1)    1.02    1.28    0.26 (MET)
+g_post[0].u_act.x_in[0]_reg/D (DFF_X1)    1.02    1.28    0.26 (MET)
+g_post[0].u_act.x_in[1]_reg/D (DFF_X1)    1.02    1.28    0.27 (MET)
+out_wr_addr_flat[8]_reg/D (DFF_X1)      1.04    1.32    0.28 (MET)
+g_post[3].u_pool.r_len_reg/D (DFF_X1)    1.04    1.32    0.28 (MET)
+u_load_ctrl.state[7]_reg/D (DFF_X1)     1.01    1.30    0.29 (MET)
+g_post[2].u_pool.r_len_reg/D (DFF_X1)    1.02    1.31    0.29 (MET)
+g_post[0].u_act.x_in[6]_reg/D (DFF_X1)    0.98    1.27    0.29 (MET)
+g_post[0].u_pool.r_len_reg/D (DFF_X1)    1.05    1.35    0.30 (MET)
+g_post[1].u_pool.r_len_reg/D (DFF_X1)    1.06    1.36    0.30 (MET)
+g_post[4].u_pool.r_len_reg/D (DFF_X1)    1.01    1.31    0.30 (MET)
+u_load_ctrl.wrow[2]_reg/D (DFF_X1)      1.07    1.37    0.30 (MET)
+g_post[0].u_requant.sum_s3[0]_reg/D (DFF_X1)    0.99    1.29    0.30 (MET)
+g_post[1].u_requant.sum_s3[0]_reg/D (DFF_X1)    1.02    1.33    0.31 (MET)
+g_of_spad[4].u_of_spad.u_mem.wr_addr[0]_reg/D (DFF_X1)    1.00    1.31    0.31 (MET)
+u_load_ctrl.state[3]_reg/D (DFF_X1)     1.05    1.36    0.31 (MET)
+g_post[4].u_requant.sum_s3[0]_reg/D (DFF_X1)    1.04    1.36    0.31 (MET)
+g_post[0].u_act.x_in[5]_reg/D (DFF_X1)    0.99    1.30    0.32 (MET)
+g_post[0].u_act.x_in[3]_reg/D (DFF_X1)    0.99    1.30    0.32 (MET)
+g_post[4].u_act.x_in[0]_reg/D (DFF_X1)    0.96    1.28    0.32 (MET)
+
+max slew
+
+Pin                                    Limit    Slew   Slack
+------------------------------------------------------------
+_207478_/ZN                             0.50    0.89   -0.39 (VIOLATED)
+_203255_/ZN                             0.50    0.83   -0.33 (VIOLATED)
+_203981_/ZN                             0.50    0.82   -0.32 (VIOLATED)
+_203129_/ZN                             0.50    0.78   -0.28 (VIOLATED)
+_210318_/ZN                             0.50    0.77   -0.27 (VIOLATED)
+_203972_/ZN                             0.50    0.77   -0.27 (VIOLATED)
+_203986_/ZN                             0.50    0.76   -0.26 (VIOLATED)
+_203976_/ZN                             0.50    0.76   -0.26 (VIOLATED)
+_216809_/ZN                             0.50    0.76   -0.26 (VIOLATED)
+_242412_/ZN                             0.50    0.74   -0.24 (VIOLATED)
+_196737_/ZN                             0.50    0.74   -0.24 (VIOLATED)
+_166975_/ZN                             0.50    0.73   -0.23 (VIOLATED)
+fanout307/Z                             0.50    0.73   -0.23 (VIOLATED)
+_207474_/ZN                             0.50    0.72   -0.22 (VIOLATED)
+_265503_/ZN                             0.50    0.72   -0.22 (VIOLATED)
+_207472_/ZN                             0.50    0.72   -0.22 (VIOLATED)
+_196738_/ZN                             0.50    0.72   -0.22 (VIOLATED)
+_210697_/ZN                             0.50    0.71   -0.21 (VIOLATED)
+_205552_/ZN                             0.50    0.71   -0.21 (VIOLATED)
+_203261_/ZN                             0.50    0.70   -0.20 (VIOLATED)
+_203172_/ZN                             0.50    0.69   -0.19 (VIOLATED)
+_207476_/ZN                             0.50    0.68   -0.18 (VIOLATED)
+_198033_/ZN                             0.50    0.67   -0.17 (VIOLATED)
+_203125_/ZN                             0.50    0.67   -0.17 (VIOLATED)
+_191583_/ZN                             0.50    0.67   -0.17 (VIOLATED)
+_211193_/ZN                             0.50    0.66   -0.16 (VIOLATED)
+_242368_/ZN                             0.50    0.66   -0.16 (VIOLATED)
+_189871_/ZN                             0.50    0.65   -0.15 (VIOLATED)
+_200020_/ZN                             0.50    0.65   -0.15 (VIOLATED)
+_196936_/ZN                             0.50    0.65   -0.15 (VIOLATED)
+_210320_/ZN                             0.50    0.64   -0.14 (VIOLATED)
+_230990_/ZN                             0.50    0.64   -0.14 (VIOLATED)
+fanout227/Z                             0.50    0.63   -0.13 (VIOLATED)
+_221323_/ZN                             0.50    0.63   -0.13 (VIOLATED)
+_296767_/ZN                             0.50    0.63   -0.13 (VIOLATED)
+_243753_/Z                              0.50    0.63   -0.13 (VIOLATED)
+_242423_/ZN                             0.50    0.63   -0.13 (VIOLATED)
+_298878_/ZN                             0.50    0.62   -0.12 (VIOLATED)
+fl_gb_rd_data[3]_reg/Q                  0.50    0.62   -0.12 (VIOLATED)
+_251887_/Z                              0.50    0.62   -0.12 (VIOLATED)
+_215076_/ZN                             0.50    0.62   -0.12 (VIOLATED)
+fl_gb_rd_data[6]_reg/Q                  0.50    0.61   -0.11 (VIOLATED)
+_170412_/ZN                             0.50    0.61   -0.11 (VIOLATED)
+_203966_/ZN                             0.50    0.61   -0.11 (VIOLATED)
+fl_gb_rd_data[4]_reg/Q                  0.50    0.61   -0.11 (VIOLATED)
+fanout1688/Z                            0.50    0.61   -0.11 (VIOLATED)
+_219580_/ZN                             0.50    0.61   -0.11 (VIOLATED)
+_227813_/ZN                             0.50    0.61   -0.11 (VIOLATED)
+_223217_/ZN                             0.50    0.61   -0.11 (VIOLATED)
+fanout226/Z                             0.50    0.60   -0.10 (VIOLATED)
+act_flat[13]_reg/Q                      0.50    0.60   -0.10 (VIOLATED)
+act_flat[12]_reg/Q                      0.50    0.60   -0.10 (VIOLATED)
+_220213_/ZN                             0.50    0.60   -0.10 (VIOLATED)
+_218680_/ZN                             0.50    0.60   -0.10 (VIOLATED)
+g_post[2].u_requant.biased_s1[16]_reg/Q    0.50    0.60   -0.10 (VIOLATED)
+u_load_ctrl.wt_flat[31]_reg/Q           0.50    0.59   -0.09 (VIOLATED)
+fl_gb_rd_data[5]_reg/Q                  0.50    0.59   -0.09 (VIOLATED)
+fanout1927/Z                            0.50    0.59   -0.09 (VIOLATED)
+act_flat[7]_reg/Q                       0.50    0.59   -0.09 (VIOLATED)
+_223372_/ZN                             0.50    0.59   -0.09 (VIOLATED)
+_235435_/ZN                             0.50    0.59   -0.09 (VIOLATED)
+_189523_/ZN                             0.50    0.59   -0.09 (VIOLATED)
+_175962_/ZN                             0.50    0.59   -0.09 (VIOLATED)
+_303212_/ZN                             0.50    0.59   -0.09 (VIOLATED)
+u_weight_masker.g_rng[0].u_rng.s2[9]_reg/Q    0.50    0.59   -0.09 (VIOLATED)
+fanout1920/Z                            0.50    0.58   -0.08 (VIOLATED)
+fanout1842/Z                            0.50    0.58   -0.08 (VIOLATED)
+_250139_/ZN                             0.50    0.58   -0.08 (VIOLATED)
+fanout1011/Z                            0.50    0.57   -0.07 (VIOLATED)
+g_post[2].u_requant.m0_s1[12]_reg/Q     0.50    0.57   -0.07 (VIOLATED)
+_212745_/ZN                             0.50    0.57   -0.07 (VIOLATED)
+_172190_/ZN                             0.50    0.57   -0.07 (VIOLATED)
+_200604_/ZN                             0.50    0.57   -0.07 (VIOLATED)
+_295768_/ZN                             0.50    0.57   -0.07 (VIOLATED)
+fanout1555/Z                            0.50    0.57   -0.07 (VIOLATED)
+_296427_/Z                              0.50    0.57   -0.07 (VIOLATED)
+_215038_/ZN                             0.50    0.57   -0.07 (VIOLATED)
+fanout609/Z                             0.50    0.57   -0.07 (VIOLATED)
+u_weight_masker.g_rng[0].u_rng.s2[7]_reg/Q    0.50    0.57   -0.07 (VIOLATED)
+fanout1673/Z                            0.50    0.57   -0.07 (VIOLATED)
+_224836_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+_203248_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+g_post[1].u_requant.biased_s1[10]_reg/Q    0.50    0.56   -0.06 (VIOLATED)
+_161635_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+fanout1696/Z                            0.50    0.56   -0.06 (VIOLATED)
+_174229_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+u_weight_masker.g_rng[1].u_rng.s2[7]_reg/Q    0.50    0.56   -0.06 (VIOLATED)
+fanout1738/Z                            0.50    0.56   -0.06 (VIOLATED)
+_220236_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+fanout1810/Z                            0.50    0.56   -0.06 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[13]_reg/Q    0.50    0.56   -0.06 (VIOLATED)
+_294632_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+fanout923/Z                             0.50    0.56   -0.06 (VIOLATED)
+_220358_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+fanout1550/Z                            0.50    0.56   -0.06 (VIOLATED)
+fanout1548/Z                            0.50    0.56   -0.06 (VIOLATED)
+_242261_/Z                              0.50    0.56   -0.06 (VIOLATED)
+_214522_/ZN                             0.50    0.56   -0.06 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[37]_reg/Q    0.50    0.56   -0.06 (VIOLATED)
+u_weight_masker.g_rng[4].u_rng.s2[37]_reg/Q    0.50    0.55   -0.05 (VIOLATED)
+_209654_/ZN                             0.50    0.55   -0.05 (VIOLATED)
+_197967_/ZN                             0.50    0.55   -0.05 (VIOLATED)
+_167523_/ZN                             0.50    0.55   -0.05 (VIOLATED)
+fanout1857/Z                            0.50    0.55   -0.05 (VIOLATED)
+fanout272/Z                             0.50    0.55   -0.05 (VIOLATED)
+u_weight_masker.g_rng[3].u_rng.s2[34]_reg/Q    0.50    0.55   -0.05 (VIOLATED)
+u_weight_masker.g_rng[0].u_rng.s2[35]_reg/Q    0.50    0.55   -0.05 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[6]_reg/Q    0.50    0.55   -0.05 (VIOLATED)
+_215078_/ZN                             0.50    0.55   -0.05 (VIOLATED)
+fanout765/Z                             0.50    0.55   -0.05 (VIOLATED)
+_207263_/ZN                             0.50    0.55   -0.05 (VIOLATED)
+g_post[2].u_requant.biased_s1[17]_reg/Q    0.50    0.55   -0.05 (VIOLATED)
+fanout567/Z                             0.50    0.55   -0.05 (VIOLATED)
+fanout813/Z                             0.50    0.55   -0.05 (VIOLATED)
+fanout1821/Z                            0.50    0.55   -0.05 (VIOLATED)
+fanout191/Z                             0.50    0.55   -0.05 (VIOLATED)
+_226881_/ZN                             0.50    0.54   -0.04 (VIOLATED)
+_302768_/ZN                             0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[32]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[4].u_rng.s2[32]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+fanout1690/Z                            0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[4].u_rng.s2[40]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+_173884_/ZN                             0.50    0.54   -0.04 (VIOLATED)
+_284190_/ZN                             0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[3].u_rng.s2[39]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[1].u_rng.s2[8]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[41]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+_195367_/ZN                             0.50    0.54   -0.04 (VIOLATED)
+fanout1835/Z                            0.50    0.54   -0.04 (VIOLATED)
+g_post[2].u_requant.m0_s1[31]_reg/Q     0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[1].u_rng.s2[17]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+_214232_/ZN                             0.50    0.54   -0.04 (VIOLATED)
+fanout1684/Z                            0.50    0.54   -0.04 (VIOLATED)
+_212189_/ZN                             0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[0].u_rng.s2[36]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[0].u_rng.s2[37]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+fanout279/Z                             0.50    0.54   -0.04 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[36]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+g_post[2].u_requant.biased_s1[12]_reg/Q    0.50    0.54   -0.04 (VIOLATED)
+fanout704/Z                             0.50    0.53   -0.03 (VIOLATED)
+fanout694/Z                             0.50    0.53   -0.03 (VIOLATED)
+_171524_/ZN                             0.50    0.53   -0.03 (VIOLATED)
+_293743_/Z                              0.50    0.53   -0.03 (VIOLATED)
+u_weight_masker.g_rng[1].u_rng.s2[32]_reg/Q    0.50    0.53   -0.03 (VIOLATED)
+u_weight_masker.g_rng[1].u_rng.s2[34]_reg/Q    0.50    0.53   -0.03 (VIOLATED)
+fanout662/Z                             0.50    0.53   -0.03 (VIOLATED)
+_255767_/ZN                             0.50    0.53   -0.03 (VIOLATED)
+fanout203/Z                             0.50    0.53   -0.03 (VIOLATED)
+_209406_/ZN                             0.50    0.53   -0.03 (VIOLATED)
+fanout664/Z                             0.50    0.53   -0.03 (VIOLATED)
+fanout687/Z                             0.50    0.53   -0.03 (VIOLATED)
+fanout1863/Z                            0.50    0.53   -0.03 (VIOLATED)
+fanout991/Z                             0.50    0.53   -0.03 (VIOLATED)
+_214901_/ZN                             0.50    0.53   -0.03 (VIOLATED)
+g_post[1].u_requant.biased_s1[5]_reg/Q    0.50    0.53   -0.03 (VIOLATED)
+fanout586/Z                             0.50    0.53   -0.03 (VIOLATED)
+_239990_/ZN                             0.50    0.53   -0.03 (VIOLATED)
+fanout217/Z                             0.50    0.53   -0.03 (VIOLATED)
+fanout1060/Z                            0.50    0.53   -0.03 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[40]_reg/Q    0.50    0.53   -0.03 (VIOLATED)
+g_post[2].u_requant.biased_s1[13]_reg/Q    0.50    0.53   -0.03 (VIOLATED)
+u_array.vld[28]_reg/Q                   0.50    0.52   -0.02 (VIOLATED)
+fanout261/Z                             0.50    0.52   -0.02 (VIOLATED)
+_196449_/ZN                             0.50    0.52   -0.02 (VIOLATED)
+_214929_/ZN                             0.50    0.52   -0.02 (VIOLATED)
+_193921_/ZN                             0.50    0.52   -0.02 (VIOLATED)
+fanout603/Z                             0.50    0.52   -0.02 (VIOLATED)
+fanout1583/Z                            0.50    0.52   -0.02 (VIOLATED)
+_240101_/ZN                             0.50    0.52   -0.02 (VIOLATED)
+u_weight_masker.g_rng[1].u_rng.s2[39]_reg/Q    0.50    0.52   -0.02 (VIOLATED)
+fanout1873/Z                            0.50    0.52   -0.02 (VIOLATED)
+g_post[1].u_requant.biased_s1[17]_reg/Q    0.50    0.52   -0.02 (VIOLATED)
+fanout1546/Z                            0.50    0.52   -0.02 (VIOLATED)
+g_post[1].u_requant.biased_s1[18]_reg/Q    0.50    0.52   -0.02 (VIOLATED)
+fanout1554/Z                            0.50    0.52   -0.02 (VIOLATED)
+u_weight_masker.g_rng[3].u_rng.s2[38]_reg/Q    0.50    0.52   -0.02 (VIOLATED)
+fanout1065/Z                            0.50    0.52   -0.02 (VIOLATED)
+u_weight_masker.g_rng[3].u_rng.s2[36]_reg/Q    0.50    0.52   -0.02 (VIOLATED)
+_173463_/Z                              0.50    0.52   -0.02 (VIOLATED)
+_264104_/Z                              0.50    0.52   -0.02 (VIOLATED)
+_290410_/ZN                             0.50    0.52   -0.02 (VIOLATED)
+_186244_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+g_post[3].u_requant.biased_s1[15]_reg/Q    0.50    0.51   -0.01 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[39]_reg/Q    0.50    0.51   -0.01 (VIOLATED)
+_198571_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+fl_gb_rd_data[1]_reg/Q                  0.50    0.51   -0.01 (VIOLATED)
+u_weight_masker.g_rng[4].u_rng.s2[38]_reg/Q    0.50    0.51   -0.01 (VIOLATED)
+u_load_ctrl.wt_flat[39]_reg/Q           0.50    0.51   -0.01 (VIOLATED)
+_216680_/Z                              0.50    0.51   -0.01 (VIOLATED)
+_226491_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+u_weight_masker.g_rng[3].u_rng.s2[40]_reg/Q    0.50    0.51   -0.01 (VIOLATED)
+_219632_/Z                              0.50    0.51   -0.01 (VIOLATED)
+u_array.act[15][6]_reg/Q                0.50    0.51   -0.01 (VIOLATED)
+fanout1036/Z                            0.50    0.51   -0.01 (VIOLATED)
+fanout212/Z                             0.50    0.51   -0.01 (VIOLATED)
+fanout719/Z                             0.50    0.51   -0.01 (VIOLATED)
+fanout163/Z                             0.50    0.51   -0.01 (VIOLATED)
+fanout519/Z                             0.50    0.51   -0.01 (VIOLATED)
+u_weight_masker.g_rng[4].u_rng.s2[39]_reg/Q    0.50    0.51   -0.01 (VIOLATED)
+u_array.act[19][4]_reg/Q                0.50    0.51   -0.01 (VIOLATED)
+_203962_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+_203238_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+_227435_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+_208587_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+_203004_/ZN                             0.50    0.51   -0.01 (VIOLATED)
+u_weight_masker.g_rng[0].u_rng.s2[39]_reg/Q    0.50    0.51   -0.01 (VIOLATED)
+u_weight_masker.g_rng[1].u_rng.s2[9]_reg/Q    0.50    0.50   -0.00 (VIOLATED)
+u_array.act[22][4]_reg/Q                0.50    0.50   -0.00 (VIOLATED)
+fanout294/Z                             0.50    0.50   -0.00 (VIOLATED)
+fanout806/Z                             0.50    0.50   -0.00 (VIOLATED)
+fanout175/Z                             0.50    0.50   -0.00 (VIOLATED)
+_177776_/ZN                             0.50    0.50   -0.00 (VIOLATED)
+fanout1653/Z                            0.50    0.50   -0.00 (VIOLATED)
+_187679_/Z                              0.50    0.50   -0.00 (VIOLATED)
+fanout219/Z                             0.50    0.50   -0.00 (VIOLATED)
+u_weight_masker.g_rng[0].u_rng.s2[40]_reg/Q    0.50    0.50   -0.00 (VIOLATED)
+fanout1798/Z                            0.50    0.50   -0.00 (VIOLATED)
+fanout1686/Z                            0.50    0.50   -0.00 (VIOLATED)
+fanout1827/Z                            0.50    0.50   -0.00 (VIOLATED)
+fanout1272/Z                            0.50    0.50   -0.00 (VIOLATED)
+fanout1671/Z                            0.50    0.50   -0.00 (VIOLATED)
+u_weight_masker.g_rng[2].u_rng.s2[14]_reg/Q    0.50    0.50   -0.00 (VIOLATED)
+u_weight_masker.g_rng[3].u_rng.s2[6]_reg/Q    0.50    0.50   -0.00 (VIOLATED)
+g_post[2].u_requant.biased_s1[29]_reg/Q    0.50    0.50   -0.00 (VIOLATED)
+u_array.act[9][5]_reg/Q                 0.50    0.50   -0.00 (VIOLATED)
+
+max capacitance
+
+Pin                                    Limit     Cap   Slack
+------------------------------------------------------------
+fanout307/Z                            60.63   92.76  -32.13 (VIOLATED)
+
+_207478_/ZN                            25.27   49.37  -24.10 (VIOLATED)
+
+_230990_/ZN                            60.69   81.38  -20.69 (VIOLATED)
+
+_203255_/ZN                            25.27   45.66  -20.39 (VIOLATED)
+
+_251887_/Z                             60.46   80.61  -20.15 (VIOLATED)
+
+_221323_/ZN                            60.69   80.69  -20.00 (VIOLATED)
+
+_203981_/ZN                            25.27   45.12  -19.85 (VIOLATED)
+
+fanout227/Z                            60.63   80.38  -19.75 (VIOLATED)
+
+_242423_/ZN                            59.35   79.00  -19.66 (VIOLATED)
+
+_296767_/ZN                            60.69   80.19  -19.50 (VIOLATED)
+
+fl_gb_rd_data[3]_reg/Q                 60.73   80.13  -19.40 (VIOLATED)
+
+_298878_/ZN                            60.69   79.51  -18.82 (VIOLATED)
+
+_203129_/ZN                            25.96   43.85  -17.89 (VIOLATED)
+
+fl_gb_rd_data[6]_reg/Q                 60.73   78.40  -17.67 (VIOLATED)
+
+_223217_/ZN                            60.49   77.83  -17.34 (VIOLATED)
+
+fl_gb_rd_data[4]_reg/Q                 60.73   77.88  -17.15 (VIOLATED)
+
+_170412_/ZN                            60.69   77.73  -17.05 (VIOLATED)
+
+_210318_/ZN                            25.27   42.22  -16.95 (VIOLATED)
+
+act_flat[12]_reg/Q                     60.73   77.57  -16.84 (VIOLATED)
+
+_203972_/ZN                            25.27   42.09  -16.82 (VIOLATED)
+
+_203986_/ZN                            25.27   42.03  -16.75 (VIOLATED)
+
+_203976_/ZN                            25.27   42.02  -16.74 (VIOLATED)
+
+fanout1688/Z                           60.63   77.22  -16.59 (VIOLATED)
+
+_216809_/ZN                            26.65   43.11  -16.46 (VIOLATED)
+
+_219580_/ZN                            60.69   77.05  -16.36 (VIOLATED)
+
+_227813_/ZN                            60.69   77.04  -16.35 (VIOLATED)
+
+act_flat[13]_reg/Q                     60.73   76.95  -16.22 (VIOLATED)
+
+fanout226/Z                            60.63   76.45  -15.82 (VIOLATED)
+
+_220213_/ZN                            60.69   76.44  -15.76 (VIOLATED)
+
+_242412_/ZN                            26.65   42.23  -15.59 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[16]_reg/Q   60.73   76.07  -15.34 (VIOLATED)
+
+_196737_/ZN                            26.65   41.88  -15.24 (VIOLATED)
+
+_218680_/ZN                            60.69   75.91  -15.23 (VIOLATED)
+
+fanout1920/Z                           60.63   75.84  -15.21 (VIOLATED)
+
+u_load_ctrl.wt_flat[31]_reg/Q          60.73   75.72  -14.99 (VIOLATED)
+
+_166975_/ZN                            25.27   40.17  -14.90 (VIOLATED)
+
+fl_gb_rd_data[5]_reg/Q                 60.73   75.44  -14.71 (VIOLATED)
+
+fanout1927/Z                           60.63   75.15  -14.52 (VIOLATED)
+
+act_flat[7]_reg/Q                      60.73   75.19  -14.46 (VIOLATED)
+
+_265503_/ZN                            25.27   39.56  -14.29 (VIOLATED)
+
+_207474_/ZN                            25.27   39.55  -14.28 (VIOLATED)
+
+_196738_/ZN                            26.65   40.72  -14.07 (VIOLATED)
+
+_207472_/ZN                            25.27   39.32  -14.05 (VIOLATED)
+
+_235435_/ZN                            60.69   74.72  -14.03 (VIOLATED)
+
+_303212_/ZN                            60.69   74.53  -13.84 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[9]_reg/Q   60.73   74.56  -13.83 (VIOLATED)
+
+_189523_/ZN                            60.69   74.41  -13.72 (VIOLATED)
+
+fanout1011/Z                           60.63   74.35  -13.72 (VIOLATED)
+
+_205552_/ZN                            25.27   38.91  -13.63 (VIOLATED)
+
+_203261_/ZN                            25.27   38.47  -13.20 (VIOLATED)
+
+g_post[2].u_requant.m0_s1[12]_reg/Q    60.73   73.68  -12.95 (VIOLATED)
+
+fanout1842/Z                           60.63   73.49  -12.86 (VIOLATED)
+
+_203172_/ZN                            26.65   39.15  -12.50 (VIOLATED)
+
+_172190_/ZN                            60.69   72.79  -12.10 (VIOLATED)
+
+_207476_/ZN                            25.27   37.29  -12.01 (VIOLATED)
+
+_295768_/ZN                            60.69   72.46  -11.77 (VIOLATED)
+
+_212745_/ZN                            60.69   72.42  -11.73 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[7]_reg/Q   60.73   72.22  -11.49 (VIOLATED)
+
+fanout1555/Z                           60.63   72.12  -11.48 (VIOLATED)
+
+g_post[1].u_requant.biased_s1[10]_reg/Q   60.73   72.09  -11.36 (VIOLATED)
+
+_198033_/ZN                            25.27   36.59  -11.32 (VIOLATED)
+
+fanout1673/Z                           60.63   71.88  -11.25 (VIOLATED)
+
+fanout609/Z                            60.63   71.85  -11.22 (VIOLATED)
+
+_191583_/ZN                            26.65   37.75  -11.11 (VIOLATED)
+
+_203125_/ZN                            25.27   36.35  -11.07 (VIOLATED)
+
+_209654_/ZN                            60.49   71.56  -11.07 (VIOLATED)
+
+_224836_/ZN                            60.69   71.55  -10.86 (VIOLATED)
+
+_211193_/ZN                            25.27   36.09  -10.81 (VIOLATED)
+
+_161635_/ZN                            60.69   71.46  -10.77 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[7]_reg/Q   60.73   71.49  -10.76 (VIOLATED)
+
+fanout1696/Z                           60.63   71.35  -10.72 (VIOLATED)
+
+fanout1810/Z                           60.63   71.25  -10.62 (VIOLATED)
+
+fanout923/Z                            60.63   71.13  -10.50 (VIOLATED)
+
+fanout1738/Z                           60.63   71.12  -10.49 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[13]_reg/Q   60.73   71.15  -10.42 (VIOLATED)
+
+_220236_/ZN                            60.69   71.11  -10.42 (VIOLATED)
+
+fanout1857/Z                           60.63   70.92  -10.29 (VIOLATED)
+
+_200020_/ZN                            26.65   36.73  -10.09 (VIOLATED)
+
+_189871_/ZN                            26.65   36.73  -10.08 (VIOLATED)
+
+fanout1548/Z                           60.63   70.61   -9.98 (VIOLATED)
+
+fanout1550/Z                           60.63   70.52   -9.88 (VIOLATED)
+
+_197967_/ZN                            60.69   70.55   -9.86 (VIOLATED)
+
+_220358_/ZN                            60.69   70.46   -9.77 (VIOLATED)
+
+_214522_/ZN                            60.69   70.36   -9.67 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[37]_reg/Q   60.73   70.38   -9.65 (VIOLATED)
+
+u_weight_masker.g_rng[4].u_rng.s2[37]_reg/Q   60.73   70.26   -9.53 (VIOLATED)
+
+_210320_/ZN                            25.27   34.79   -9.52 (VIOLATED)
+
+u_weight_masker.g_rng[3].u_rng.s2[34]_reg/Q   60.73   70.09   -9.36 (VIOLATED)
+
+_167523_/ZN                            60.69   70.03   -9.34 (VIOLATED)
+
+fanout272/Z                            60.63   69.91   -9.28 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[6]_reg/Q   60.73   69.74   -9.01 (VIOLATED)
+
+_284190_/ZN                            60.49   69.50   -9.01 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[35]_reg/Q   60.73   69.67   -8.94 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[17]_reg/Q   60.73   69.63   -8.90 (VIOLATED)
+
+fanout765/Z                            60.63   69.46   -8.83 (VIOLATED)
+
+_243753_/Z                             25.27   33.96   -8.69 (VIOLATED)
+
+_210697_/ZN                            15.98   24.66   -8.68 (VIOLATED)
+
+fanout567/Z                            60.63   69.19   -8.56 (VIOLATED)
+
+fanout813/Z                            60.63   69.08   -8.45 (VIOLATED)
+
+fanout1821/Z                           60.63   69.06   -8.43 (VIOLATED)
+
+fanout1690/Z                           60.63   68.97   -8.34 (VIOLATED)
+
+fanout191/Z                            60.63   68.95   -8.32 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[32]_reg/Q   60.73   69.01   -8.28 (VIOLATED)
+
+_302768_/ZN                            60.69   68.93   -8.24 (VIOLATED)
+
+_226881_/ZN                            60.69   68.85   -8.16 (VIOLATED)
+
+_215076_/ZN                            25.27   33.32   -8.05 (VIOLATED)
+
+u_weight_masker.g_rng[4].u_rng.s2[32]_reg/Q   60.73   68.66   -7.93 (VIOLATED)
+
+g_post[2].u_requant.m0_s1[31]_reg/Q    60.73   68.59   -7.86 (VIOLATED)
+
+u_weight_masker.g_rng[4].u_rng.s2[40]_reg/Q   60.73   68.59   -7.86 (VIOLATED)
+
+u_weight_masker.g_rng[3].u_rng.s2[39]_reg/Q   60.73   68.53   -7.80 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[17]_reg/Q   60.73   68.44   -7.71 (VIOLATED)
+
+_203966_/ZN                            25.27   32.94   -7.67 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[8]_reg/Q   60.73   68.21   -7.48 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[41]_reg/Q   60.73   68.14   -7.41 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[12]_reg/Q   60.73   68.13   -7.40 (VIOLATED)
+
+fanout1835/Z                           60.63   68.01   -7.38 (VIOLATED)
+
+_212189_/ZN                            60.69   67.95   -7.26 (VIOLATED)
+
+fanout1684/Z                           60.63   67.80   -7.17 (VIOLATED)
+
+fanout704/Z                            60.63   67.73   -7.10 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[36]_reg/Q   60.73   67.82   -7.09 (VIOLATED)
+
+fanout694/Z                            60.63   67.71   -7.08 (VIOLATED)
+
+fanout279/Z                            60.63   67.67   -7.04 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[36]_reg/Q   60.73   67.75   -7.02 (VIOLATED)
+
+_171524_/ZN                            60.69   67.67   -6.98 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[37]_reg/Q   60.73   67.59   -6.86 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[32]_reg/Q   60.73   67.31   -6.58 (VIOLATED)
+
+_255767_/ZN                            60.69   67.09   -6.40 (VIOLATED)
+
+fanout662/Z                            60.63   67.03   -6.40 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[13]_reg/Q   60.73   67.11   -6.38 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[34]_reg/Q   60.73   67.10   -6.37 (VIOLATED)
+
+_196936_/ZN                            15.98   22.33   -6.35 (VIOLATED)
+
+g_post[1].u_requant.biased_s1[5]_reg/Q   60.73   67.07   -6.34 (VIOLATED)
+
+_264104_/Z                             60.46   66.73   -6.27 (VIOLATED)
+
+_175962_/ZN                            26.65   32.91   -6.26 (VIOLATED)
+
+_193921_/ZN                            60.49   66.62   -6.12 (VIOLATED)
+
+fanout203/Z                            60.63   66.74   -6.11 (VIOLATED)
+
+fanout664/Z                            60.63   66.68   -6.05 (VIOLATED)
+
+_173463_/Z                             60.46   66.50   -6.04 (VIOLATED)
+
+fanout687/Z                            60.63   66.65   -6.02 (VIOLATED)
+
+fanout1863/Z                           60.63   66.64   -6.00 (VIOLATED)
+
+fanout586/Z                            60.63   66.62   -5.99 (VIOLATED)
+
+u_array.vld[28]_reg/Q                  60.73   66.67   -5.94 (VIOLATED)
+
+fanout217/Z                            60.63   66.55   -5.92 (VIOLATED)
+
+fanout991/Z                            60.63   66.54   -5.91 (VIOLATED)
+
+fanout261/Z                            60.63   66.51   -5.88 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[40]_reg/Q   60.73   66.49   -5.76 (VIOLATED)
+
+_239990_/ZN                            60.69   66.35   -5.66 (VIOLATED)
+
+_240101_/ZN                            60.69   66.33   -5.64 (VIOLATED)
+
+fanout1583/Z                           60.63   66.25   -5.62 (VIOLATED)
+
+fanout1060/Z                           60.63   66.19   -5.56 (VIOLATED)
+
+_250139_/ZN                            23.22   28.63   -5.41 (VIOLATED)
+
+_200604_/ZN                            25.27   30.60   -5.33 (VIOLATED)
+
+g_post[1].u_requant.biased_s1[17]_reg/Q   60.73   66.02   -5.29 (VIOLATED)
+
+fanout603/Z                            60.63   65.90   -5.27 (VIOLATED)
+
+fanout1546/Z                           60.63   65.86   -5.23 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[39]_reg/Q   60.73   65.81   -5.08 (VIOLATED)
+
+_215038_/ZN                            25.27   30.36   -5.08 (VIOLATED)
+
+fanout1873/Z                           60.63   65.66   -5.03 (VIOLATED)
+
+g_post[1].u_requant.biased_s1[18]_reg/Q   60.73   65.75   -5.02 (VIOLATED)
+
+_203248_/ZN                            25.27   30.25   -4.98 (VIOLATED)
+
+u_weight_masker.g_rng[3].u_rng.s2[36]_reg/Q   60.73   65.69   -4.96 (VIOLATED)
+
+_174229_/ZN                            26.65   31.60   -4.95 (VIOLATED)
+
+_296427_/Z                             25.27   30.21   -4.94 (VIOLATED)
+
+fanout1065/Z                           60.63   65.53   -4.90 (VIOLATED)
+
+_198571_/ZN                            60.49   65.39   -4.90 (VIOLATED)
+
+fanout1554/Z                           60.63   65.50   -4.87 (VIOLATED)
+
+_242368_/ZN                            10.46   15.24   -4.79 (VIOLATED)
+
+u_weight_masker.g_rng[3].u_rng.s2[38]_reg/Q   60.73   65.51   -4.78 (VIOLATED)
+
+_216680_/Z                             60.46   65.01   -4.55 (VIOLATED)
+
+_203004_/ZN                            60.49   64.97   -4.47 (VIOLATED)
+
+g_post[3].u_requant.biased_s1[15]_reg/Q   60.73   65.07   -4.34 (VIOLATED)
+
+u_load_ctrl.wt_flat[39]_reg/Q          60.73   65.03   -4.30 (VIOLATED)
+
+u_weight_masker.g_rng[4].u_rng.s2[38]_reg/Q   60.73   64.99   -4.26 (VIOLATED)
+
+_242261_/Z                             25.27   29.53   -4.26 (VIOLATED)
+
+fl_gb_rd_data[1]_reg/Q                 60.73   64.82   -4.09 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[39]_reg/Q   60.73   64.80   -4.07 (VIOLATED)
+
+_215078_/ZN                            25.27   29.33   -4.05 (VIOLATED)
+
+_223372_/ZN                            15.98   19.98   -4.00 (VIOLATED)
+
+_207263_/ZN                            25.96   29.94   -3.98 (VIOLATED)
+
+fanout1036/Z                           60.63   64.47   -3.84 (VIOLATED)
+
+_226491_/ZN                            60.69   64.51   -3.82 (VIOLATED)
+
+u_weight_masker.g_rng[3].u_rng.s2[40]_reg/Q   60.73   64.48   -3.75 (VIOLATED)
+
+u_array.act[15][6]_reg/Q               60.73   64.44   -3.71 (VIOLATED)
+
+fanout719/Z                            60.63   64.20   -3.57 (VIOLATED)
+
+_173884_/ZN                            26.65   30.20   -3.56 (VIOLATED)
+
+u_array.act[19][4]_reg/Q               60.73   64.25   -3.52 (VIOLATED)
+
+fanout519/Z                            60.63   64.11   -3.48 (VIOLATED)
+
+fanout163/Z                            60.63   64.10   -3.47 (VIOLATED)
+
+_195367_/ZN                            26.65   30.07   -3.43 (VIOLATED)
+
+u_weight_masker.g_rng[4].u_rng.s2[39]_reg/Q   60.73   64.04   -3.31 (VIOLATED)
+
+fanout212/Z                            60.63   63.94   -3.30 (VIOLATED)
+
+_214232_/ZN                            25.96   29.23   -3.27 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[29]_reg/Q   60.73   63.95   -3.22 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[9]_reg/Q   60.73   63.93   -3.20 (VIOLATED)
+
+fanout1653/Z                           60.63   63.78   -3.15 (VIOLATED)
+
+u_array.act[9][5]_reg/Q                60.73   63.78   -3.05 (VIOLATED)
+
+_227435_/ZN                            60.69   63.64   -2.95 (VIOLATED)
+
+fanout175/Z                            60.63   63.55   -2.92 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[14]_reg/Q   60.73   63.61   -2.88 (VIOLATED)
+
+_293743_/Z                             25.27   28.15   -2.88 (VIOLATED)
+
+u_array.act[22][4]_reg/Q               60.73   63.61   -2.88 (VIOLATED)
+
+fanout806/Z                            60.63   63.51   -2.88 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[39]_reg/Q   60.73   63.59   -2.86 (VIOLATED)
+
+fanout294/Z                            60.63   63.48   -2.85 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[40]_reg/Q   60.73   63.57   -2.84 (VIOLATED)
+
+act_flat[14]_reg/Q                     60.73   63.56   -2.83 (VIOLATED)
+
+g_post[0].u_requant.biased_s1[21]_reg/Q   60.73   63.56   -2.83 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[11]_reg/Q   60.73   63.54   -2.81 (VIOLATED)
+
+_250147_/ZN                            60.49   63.30   -2.80 (VIOLATED)
+
+_209406_/ZN                            26.65   29.42   -2.77 (VIOLATED)
+
+fanout1671/Z                           60.63   63.39   -2.76 (VIOLATED)
+
+fanout1827/Z                           60.63   63.38   -2.75 (VIOLATED)
+
+fanout1686/Z                           60.63   63.35   -2.72 (VIOLATED)
+
+_214901_/ZN                            25.27   27.95   -2.67 (VIOLATED)
+
+fanout1798/Z                           60.63   63.28   -2.65 (VIOLATED)
+
+u_weight_masker.g_rng[3].u_rng.s2[6]_reg/Q   60.73   63.32   -2.59 (VIOLATED)
+
+g_post[3].u_requant.biased_s1[18]_reg/Q   60.73   63.29   -2.56 (VIOLATED)
+
+_223658_/ZN                            60.69   63.22   -2.53 (VIOLATED)
+
+_214929_/ZN                            26.65   29.17   -2.52 (VIOLATED)
+
+fanout219/Z                            60.63   63.15   -2.52 (VIOLATED)
+
+u_array.act[14][5]_reg/Q               60.73   63.24   -2.51 (VIOLATED)
+
+_294632_/ZN                            11.47   13.97   -2.50 (VIOLATED)
+
+g_post[4].u_requant.biased_s1[20]_reg/Q   60.73   63.22   -2.49 (VIOLATED)
+
+fanout1700/Z                           60.63   63.12   -2.49 (VIOLATED)
+
+_196449_/ZN                            25.27   27.74   -2.47 (VIOLATED)
+
+u_weight_masker.g_rng[1].u_rng.s2[38]_reg/Q   60.73   63.18   -2.45 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[14]_reg/Q   60.73   63.17   -2.44 (VIOLATED)
+
+fanout1904/Z                           60.63   63.00   -2.37 (VIOLATED)
+
+fanout1272/Z                           60.63   62.97   -2.34 (VIOLATED)
+
+fanout1739/Z                           60.63   62.95   -2.32 (VIOLATED)
+
+g_post[4].u_requant.biased_s1[18]_reg/Q   60.73   62.88   -2.15 (VIOLATED)
+
+u_array.act[26][7]_reg/Q               60.73   62.85   -2.12 (VIOLATED)
+
+fanout1716/Z                           60.63   62.72   -2.09 (VIOLATED)
+
+_290410_/ZN                            25.27   27.36   -2.08 (VIOLATED)
+
+u_array.act[13][6]_reg/Q               60.73   62.77   -2.04 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[12]_reg/Q   60.73   62.72   -1.99 (VIOLATED)
+
+_228743_/ZN                            60.69   62.66   -1.97 (VIOLATED)
+
+act_flat[37]_reg/Q                     60.73   62.67   -1.94 (VIOLATED)
+
+_186244_/ZN                            25.27   27.18   -1.91 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[38]_reg/Q   60.73   62.64   -1.91 (VIOLATED)
+
+g_post[3].u_requant.biased_s1[22]_reg/Q   60.73   62.62   -1.89 (VIOLATED)
+
+_304656_/ZN                            60.69   62.54   -1.86 (VIOLATED)
+
+g_post[2].u_requant.biased_s1[19]_reg/Q   60.73   62.58   -1.85 (VIOLATED)
+
+fanout185/Z                            60.63   62.48   -1.85 (VIOLATED)
+
+fanout1557/Z                           60.63   62.46   -1.83 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[41]_reg/Q   60.73   62.51   -1.78 (VIOLATED)
+
+g_post[0].u_requant.biased_s1[18]_reg/Q   60.73   62.50   -1.77 (VIOLATED)
+
+g_post[0].u_requant.biased_s1[19]_reg/Q   60.73   62.45   -1.72 (VIOLATED)
+
+fl_gb_rd_data[0]_reg/Q                 60.73   62.41   -1.68 (VIOLATED)
+
+act_flat[38]_reg/Q                     60.73   62.26   -1.53 (VIOLATED)
+
+u_weight_masker.g_rng[0].u_rng.s2[16]_reg/Q   60.73   62.26   -1.53 (VIOLATED)
+
+_228669_/Z                             60.46   61.98   -1.52 (VIOLATED)
+
+fanout1014/Z                           60.63   62.13   -1.50 (VIOLATED)
+
+_219632_/Z                             25.27   26.76   -1.49 (VIOLATED)
+
+fanout1758/Z                           60.63   62.11   -1.48 (VIOLATED)
+
+_208587_/ZN                            26.65   28.12   -1.47 (VIOLATED)
+
+u_weight_masker.g_rng[2].u_rng.s2[38]_reg/Q   60.73   62.20   -1.47 (VIOLATED)
+
+u_array.act[1][7]_reg/Q                60.73   62.16   -1.43 (VIOLATED)
+
+_227580_/ZN                            60.69   62.10   -1.41 (VIOLATED)
+
+_183887_/ZN                            51.92   53.31   -1.39 (VIOLATED)
+
+u_array.act[26][2]_reg/QN              60.27   61.61   -1.34 (VIOLATED)
+
+_268000_/ZN                            59.35   60.68   -1.33 (VIOLATED)
+
+_191944_/ZN                            59.35   60.66   -1.32 (VIOLATED)
+
+fanout518/Z                            60.63   61.94   -1.31 (VIOLATED)
+
+_177776_/ZN                            25.27   26.58   -1.31 (VIOLATED)
+
+fanout1775/Z                           60.63   61.89   -1.26 (VIOLATED)
+
+g_post[3].u_requant.biased_s1[25]_reg/Q   60.73   61.87   -1.14 (VIOLATED)
+
+_306878_/ZN                            60.69   61.83   -1.14 (VIOLATED)
+
+fanout1756/Z                           60.63   61.74   -1.11 (VIOLATED)
+
+_187679_/Z                             25.27   26.38   -1.11 (VIOLATED)
+
+_203242_/ZN                            25.27   26.34   -1.06 (VIOLATED)
+

@@ -1,0 +1,8 @@
+setup_wns_ns 7.6112
+setup_tns_ns 0.0000
+hold_wns_ns 0.0840
+hold_tns_ns 0.0000
+spef postroute_rcx.spef
+max_slew_violations 0
+max_cap_violations 96
+crit_arrival_ns 0.3888

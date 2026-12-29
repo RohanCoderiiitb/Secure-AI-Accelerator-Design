@@ -9,8 +9,12 @@ read_verilog $out/netlist_postroute.v
 link_design  $::env(TOP)
 read_sdc     $::env(SDC)
 # OpenROAD writes one SPEF per analysis corner when several are defined
+# Preferred: postroute_rcx.spef, extracted from the detailed routes (rcx.tcl).
+# Otherwise the global-route estimate pnr.tcl writes (wire RC from the tech LEF,
+# so the per-corner SPEFs are identical; a corner P&R did not analyse, e.g. typ,
+# uses the slow one).
 set spef $out/postroute.spef
-foreach cand [list $out/postroute_$tag.spef $out/postroute.spef] {
+foreach cand [list $out/postroute_rcx.spef $out/postroute_$tag.spef $out/postroute.spef $out/postroute_slow.spef] {
     if {[file exists $cand]} { set spef $cand; break }
 }
 read_spef $spef

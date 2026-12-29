@@ -16,7 +16,7 @@ def main():
     a = ap.parse_args()
 
     d = np.load(a.npz, allow_pickle=True)
-    P = d["P_tot"]
+    P = d["T_tot"] if "T_tot" in d.files else d["P_tot"]     # gate level: the clock always burns energy, so count toggles
     ntr, ncyc = P.shape
     tail = P[:, -a.idle:]
     busy = tail.max(axis=1) > a.tol

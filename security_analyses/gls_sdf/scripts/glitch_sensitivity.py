@@ -108,55 +108,6 @@ def pick_pairs(P, lab, cycles, max_lag=8):
     return pairs
 
 
-# ADLA
-class AD:
-    """ADLA at a fixed half size, with the normalisation of adla.ad_statistic."""
-
-    def __init__(self, nh):
-        self.nh = nh
-        self.sig = adla.ad_sigma(nh, nh)
-
-    def stat(self, a, b):
-        return (adla._ad_raw_1d(a, b) - 1.0) / self.sig
-
-
-def ad_half_thresholds(P, lab, nperm, seed, alpha):
-    """Thresholds of the two halves, exactly as adla.detect computes them on the
-    real data (whole trace, max statistic, permutation null, Gumbel tail)."""
-    F, R = P[lab == 0], P[lab == 1]
-    fh, rh = F.shape[0] // 2, R.shape[0] // 2
-    h1 = np.vstack([F[:fh], R[:rh]])
-    l1 = np.r_[np.zeros(fh, np.int8), np.ones(rh, np.int8)]
-    h2 = np.vstack([F[fh:], R[rh:]])
-    l2 = np.r_[np.zeros(F.shape[0] - fh, np.int8), np.ones(R.shape[0] - rh, np.int8)]
-    thr1, _ = adla.permutation_threshold(h1, l1, alpha=alpha, n_perm=nperm, seed=seed + 101)
-    thr2, _ = adla.permutation_threshold(h2, l2, alpha=alpha, n_perm=nperm, seed=seed + 202)
-    return thr1, thr2
-
-
-def ad_curve(x, lab, model, levels, trials, seed, thr1, thr2, ad, hd_k=None):
-    """ADLA detection counts for model 'A' (mean shift, Delta in fJ) or 'V' (variance, a in fJ).
-    Each trial reshuffles both groups, halves them and plants a new leak."""
-    iF, iR = np.flatnonzero(lab == 0), np.flatnonzero(lab == 1)
-    nh = ad.nh
-    hits = np.zeros(len(levels), dtype=int)
-    for li, lev in enumerate(levels):
-        rng = np.random.default_rng([seed, 777, sum(map(ord, model)), li])
-        for _ in range(trials):
-            pf, pr = rng.permutation(iF)[:2 * nh], rng.permutation(iR)[:2 * nh]
-            F, R = x[pf], x[pr]
-            if model == "A":
-                F = F + lev
-            else:
-                F = F + lev * rng.choice((-1.0, 1.0), size=F.shape)
-            s1 = ad.stat(F[:nh], R[:nh])
-            if s1 <= thr1:
-                continue
-            s2 = ad.stat(F[nh:], R[nh:])
-            hits[li] += int(s2 > thr2)
-    return hits
-
-
 # self test
 def self_test():
     log("calibrate_sensitivity.py self-test (first order, second order, spread):")
@@ -187,14 +138,6 @@ def self_test():
     hu = biv_curve(x1u, x2u, lab, n, rho0, 300, 1) / 300
     log("  bivariate, spreads 1000x apart vs theory: %s %s" % (np.round(hu, 3), np.round(th, 3)))
     assert np.all(np.abs(hu - th) < 0.1), "bivariate curve depends on the spread ratio"
-    # ADLA: no false alarm without a leak, detection grows with the leak
-    nh = 1000
-    ad = AD(nh)
-    lab2 = np.r_[np.zeros(2 * nh, int), np.ones(2 * nh, int)]
-    x = cal.neutralise(rng.normal(0, 1, 4 * nh), lab2, 2)
-    hA = ad_curve(x, lab2, "A", np.array([0.0, 0.1, 0.3]), 60, 1, 6.0, 6.0, ad) / 60
-    log("  ADLA shift model (0, 0.1, 0.3 sigma): %s" % np.round(hA, 3))
-    assert hA[0] < 0.05 and hA[2] > 0.9 and hA[2] >= hA[1], "ADLA shift model misbehaves"
     log("[SELF-TEST] PASS")
 
 
@@ -229,7 +172,11 @@ def plots(out, run, res, meta):
         fig.savefig(os.path.join(out, "%s_sens_%s_%s.png" % (tag, proxy[2:], name)), dpi=150)
         plt.close(fig)
 
-    adla_plot = _adla_plot_factory(res, plt, eb, deco, save)
+    def adla_plot(proxy, cyc):
+        fig = cal.ad_plot(plt, {(c, m): r for (p, c, m), r in res.items() if p == proxy},
+                          {(c, m[2:]): r for (p, c, m), r in res.items() if p == proxy and m in ("ADA", "ADV")}, cyc)
+        save(fig, proxy, "adla", "ADLA, same planted leaks (dashed = t-test)")
+
     for proxy in meta["proxies"]:
         cyc = meta["cycles"][proxy]
         if not cyc:
@@ -317,27 +264,6 @@ def plots(out, run, res, meta):
             adla_plot(proxy, cyc)
 
 
-def _adla_plot_factory(res, plt, eb, deco, save):
-    """the ADLA figure (needs the t-test curves A and V for the dashed comparison)"""
-    def adla_plot(proxy, cyc):
-        fig, axes = plt.subplots(2, len(cyc), figsize=(5 * len(cyc), 8), squeeze=False)
-        for j, c in enumerate(cyc):
-            for i, (m, xk, xl, tname) in enumerate(
-                    (("A", "dsig", "planted group-mean difference  Delta / sigma", "1st-order TVLA"),
-                     ("V", "vsig", "planted variance difference  a^2 / sigma^2", "2nd-order TVLA"))):
-                ax = axes[i][j]
-                r = res.get((proxy, c, "AD" + m))
-                if r is None:
-                    continue
-                eb(ax, r[xk], r, label="ADLA", color="darkorange")
-                rt = res.get((proxy, c, m))
-                if rt is not None:
-                    ax.plot(rt[xk], rt["p"], ls="--", lw=1.0, color="gray", label=tname)
-                deco(ax, xl, "cycle %d, %s leak" % (c, "mean-shift" if m == "A" else "variance"))
-        save(fig, proxy, "adla", "ADLA, same planted leaks (dashed = t-test)")
-    return adla_plot
-
-
 # ---------------------------------------------------------------------
 def summarise(summ, key, x95, size95, mean_act, fpr, **extra):
     d = {"x95": x95, "size95": size95, "mean_act": mean_act, "fpr": fpr}
@@ -357,12 +283,9 @@ def main():
     ap.add_argument("--cycles", default="", help="comma list; default = auto (one clean cycle per third)")
     ap.add_argument("--proxies", default="P_tot,P_reg,P_comb")
     ap.add_argument("--trials", type=int, default=200, help="trials per point, t-test models")
-    ap.add_argument("--ad-trials", type=int, default=100, help="trials per point, ADLA (slower)")
-    ap.add_argument("--ad-perm", type=int, default=250,
-                    help="label permutations for each ADLA half threshold (main analysis: PERM/2 = 250)")
-    ap.add_argument("--alpha", type=float, default=adla.DEFAULT_ALPHA)
+    ap.add_argument("--ad-trials", type=int, default=100, help="trials per point, ADLA")
     ap.add_argument("--part", choices=("all", "tvla", "adla"), default="all",
-                    help="tvla = 1st order, 2nd univariate, bivariate only (fast); adla = ADLA only (slow)")
+                    help="tvla = 1st order, 2nd univariate, bivariate only (fast); adla = ADLA only")
     ap.add_argument("--no-adla", action="store_true", help="same as --part tvla")
     ap.add_argument("--levels", type=int, default=25)
     ap.add_argument("--nperm", type=int, default=200, help="label permutations for trace-wide false alarm")
@@ -398,7 +321,7 @@ def main():
                  "adla": "ADLA"}[part]))
     log("  power model: %s" % pm)
     log("  traces: %d fixed, %d random; evaluated at all of them (%d per group)" % (nF, nR, n))
-    log("  threshold |t| > %.1f with half-split confirmation; ADLA alpha %g" % (THR, a.alpha))
+    log("  threshold |t| > %.1f with half-split confirmation; ADLA A^2 > %.2f on all traces" % (THR, adla.TAU_A))
     log("  trials per point: %d (t-tests), %d (ADLA); seed %d" % (a.trials, a.ad_trials, a.seed))
 
     res = {}
@@ -529,23 +452,16 @@ def main():
 
         # ADLA
         if do_adla:
-            log("  ADLA: half thresholds from %d label permutations per half (takes a while) ..." % a.ad_perm)
-            thr1, thr2 = ad_half_thresholds(P, lab, a.ad_perm, a.seed, a.alpha)
-            nh = min(nF, nR) // 2
-            ad = AD(nh)
-            log("    half thresholds %.2f / %.2f  (%.0f s)" % (thr1, thr2, time.time() - t0))
-            meta.setdefault("ad_thr", {})[proxy] = (thr1, thr2)
             for c in cyc:
                 if (proxy, c, "A") not in res:
                     continue
                 r0 = res[(proxy, c, "A")]
                 sig = r0["sigma"]
-                ds_ad = np.linspace(0, dmax * 1.6, a.levels)
+                ds_ad = np.linspace(0, dmax, a.levels)
                 vs_ad = res[(proxy, c, "V")]["vsig"] * 1.6
                 for m, xs in (("A", ds_ad), ("V", vs_ad)):
-                    x = cal.neutralise(P[:, c], lab, 1 if m == "A" else 2)
                     lev = xs * sig if m == "A" else np.sqrt(xs) * sig
-                    h = ad_curve(x, lab, m, lev, a.ad_trials, a.seed, thr1, thr2, ad)
+                    h = cal.ad_curve(P[:, c], m, n, lev, a.ad_trials, a.seed)
                     p = h / a.ad_trials
                     lo, hi = cal.wilson(h, a.ad_trials)
                     res[(proxy, c, "AD" + m)] = {"lev": lev, "dsig": xs, "vsig": xs, "p": p, "lo": lo, "hi": hi,

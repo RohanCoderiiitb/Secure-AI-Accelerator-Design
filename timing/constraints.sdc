@@ -16,4 +16,5 @@ if {[llength [get_ports -quiet clk]] > 0} {
 set_input_delay  $io_delay -clock clk $data_inputs
 set_output_delay $io_delay -clock clk [all_outputs]
 set_driving_cell -lib_cell $::env(DRIVE_CELL) -pin $::env(DRIVE_PIN) $data_inputs
-set_load 0.005 [all_outputs]
+# 5 fF, in the library's capacitance unit (OUT_LOAD from the PDK script; 0.005 = pF)
+set_load [expr {[info exists ::env(OUT_LOAD)] ? $::env(OUT_LOAD) : 0.005}] [all_outputs]

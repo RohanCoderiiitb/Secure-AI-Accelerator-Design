@@ -23,7 +23,10 @@ set top      $::env(TOP)
 set out      $::env(OUT_DIR)
 set util     $::env(CORE_UTIL)
 set density  $::env(PLACE_DENSITY)
-set setup_m  [expr {[info exists ::env(SETUP_MARGIN)] ? $::env(SETUP_MARGIN) : 0.2}]
+# Setup margin 0.6 ns: repair_timing works on placement / global-route wire
+# estimates, which on FreePDK45 are ~0.5 ns optimistic at the slow corner
+# against the OpenRCX extraction of the detailed routes used for sign-off.
+set setup_m  [expr {[info exists ::env(SETUP_MARGIN)] ? $::env(SETUP_MARGIN) : 0.6}]
 set hold_m   [expr {[info exists ::env(HOLD_MARGIN)]  ? $::env(HOLD_MARGIN)  : 0.05}]
 set_thread_count $::env(THREADS)
 
@@ -39,8 +42,11 @@ foreach p $::env(DONT_USE) {
     if {[llength $cells]} { set_dont_use $cells }
 }
 # Wire RC from the tech LEF (RPERSQ / CPERSQDIST per layer).
-set_wire_rc -signal -layer Metal3
-set_wire_rc -clock  -layer Metal5
+proc env_or {name default} { expr {[info exists ::env($name)] ? $::env($name) : $default} }
+set rc_sig [env_or WIRE_RC_SIGNAL_LAYER Metal3]
+set rc_clk [env_or WIRE_RC_CLOCK_LAYER  Metal5]
+set_wire_rc -signal -layer $rc_sig
+set_wire_rc -clock  -layer $rc_clk
 
 set has_clk [expr {[llength [get_ports -quiet clk]] > 0}]
 
@@ -50,6 +56,10 @@ set has_clk [expr {[llength [get_ports -quiet clk]] > 0}]
 # library, so no tap/endcap cells are inserted.
 initialize_floorplan -utilization $util -aspect_ratio 1.0 -core_space 2.0 -site $::env(SITE)
 make_tracks
+# Well taps for libraries without built-in taps (FreePDK45 / NanGate); gsclib045 has none.
+if {[info exists ::env(TAP_CELL)] && $::env(TAP_CELL) ne ""} {
+    tapcell -distance $::env(TAP_DISTANCE) -tapcell_master $::env(TAP_CELL)
+}
 
 # PDN: Metal1 follow-pin rails + Metal4 straps, strap pitch scaled to the die.
 add_global_connection -net VDD -inst_pattern {.*} -pin_pattern {^VDD$} -power
@@ -82,8 +92,8 @@ read_liberty $::env(LIB_SLOW_DRV)
 define_scene fast -liberty $::env(LIB_FAST)
 define_scene slow -liberty $::env(LIB_SLOW_DRV)
 # wire RC is kept per scene: set it again for the new scenes
-set_wire_rc -signal -layer Metal3
-set_wire_rc -clock  -layer Metal5
+set_wire_rc -signal -layer $rc_sig
+set_wire_rc -clock  -layer $rc_clk
 foreach p $::env(DONT_USE) {
     set cells [get_lib_cells -quiet $p]
     if {[llength $cells]} { set_dont_use $cells }
@@ -97,8 +107,8 @@ detailed_placement
 check_placement
 
 #---------------------------------------------------------------- routing
-set_global_routing_layer_adjustment Metal2-Metal3  0.5
-set_global_routing_layer_adjustment Metal4-Metal10 0.25
+set_global_routing_layer_adjustment [env_or GRT_ADJ_LOW  Metal2-Metal3]  0.5
+set_global_routing_layer_adjustment [env_or GRT_ADJ_HIGH Metal4-Metal10] 0.25
 set_routing_layers -clock  $::env(CLOCK_LAYERS)
 set_routing_layers -signal $::env(SIGNAL_LAYERS)
 global_route -congestion_iterations 50
@@ -134,16 +144,16 @@ foreach inst [$block getInsts] {
     set a    [expr {[ord::dbu_to_microns [$m getWidth]] * [ord::dbu_to_microns [$m getHeight]]}]
     if {[string match FILL* $name]} {
         set k fill
-    } elseif {[string match TAPCELL* $name]} {
+    } elseif {[regexp {^(TAPCELL|WELLTAP)} $name]} {
         set k tap
-    } elseif {[string match TIE* $name]} {
+    } elseif {[regexp {^(TIE|LOGIC[01]_)} $name]} {
         set k tie
-    } elseif {[regexp {^(DFF|SDFF|EDFF|SEDFF|MDFF|SMDFF|TLAT|RDFF)} $name]} {
+    } elseif {[regexp {^(DFF|SDFF|EDFF|SEDFF|MDFF|SMDFF|TLAT|RDFF|DLH_|DLL_)} $name]} {
         set k seq
     } elseif {[regexp {^clk(buf|load|inv)} $iname]} {
         # inserted by clock_tree_synthesis (instance names clkbuf_*/clkload*)
         set k clkbuf
-    } elseif {[regexp {^(CLK)?(BUF|INV)X} $name]} {
+    } elseif {[regexp {^(CLK)?(BUF|INV)_?X} $name]} {
         set k bufinv
     } else {
         set k comb

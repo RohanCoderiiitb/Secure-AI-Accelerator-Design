@@ -35,7 +35,6 @@ FIXED_W ?= -77
 FIXED_A ?= 93
 REPEATS ?= 20
 TTD     ?= 1
-PERM    ?= 500
 KEEP_VCD ?= 1
 ROWS    ?= 5
 COLS    ?= 5
@@ -200,14 +199,20 @@ tvla2: dirs
 # tvla first); no re-simulation.
 adla_null: dirs
 	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(ABS)/$(TR)/$(SUF)_$(TARGET)_null.npz \
-	       --null --perm $(PERM)
+	       --null
 
 adla: dirs
 	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(ABS)/$(TR)/$(SUF)_$(TARGET).npz \
-	       --compare --profile --perm $(PERM) $(TTDF) \
+	       --compare --profile $(TTDF) \
 	       --plot $(ABS)/$(PA) \
 	       --csv  $(ABS)/$(OUT_AD)/adla_summary.csv
 	@$(call NAME_AD,$(ABS)/$(PA))
+
+# Traces only (no TVLA plots), then ADLA: used by ../Makefile
+adla_rerun: build
+	bash $(USCRIPTS)/sim_to_npz.sh $(TR)/$(SUF)_$(TARGET) $(PY) $(VVP) $(VVPF) +NTRACES=$(N) +SEED=$(SEED) \
+	       +MODE=tvla +TVLA_TARGET=$(TARGET) $(FIXARGS) +TAG=$(SUF)_$(TARGET) +OUTDIR=$(TR)
+	$(MAKE) --no-print-directory adla TTD=$(TTD) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
 
 # Control: with masking off, first-order TVLA MUST detect a leak.
 maskoff: build
@@ -243,14 +248,14 @@ all:
 	$(MAKE) --no-print-directory tvla2_null DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
 	$(MAKE) --no-print-directory tvla2   TTD=$(TTD) REPEATS=$(REPEATS) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
 	$(MAKE) --no-print-directory adla_null DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
-	$(MAKE) --no-print-directory adla    PERM=$(PERM) TTD=$(TTD) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
+	$(MAKE) --no-print-directory adla    TTD=$(TTD) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
 	$(MAKE) --no-print-directory maskoff N=$(N) SEED=$(SEED) FIXED_W=$(FIXED_W) FIXED_A=$(FIXED_A) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
 
 # No null tests, no mask-off control: just first-order TVLA, second-order TVLA and ADLA.
 main:
 	$(MAKE) --no-print-directory tvla    N=$(N) SEED=$(SEED) FIXED_W=$(FIXED_W) FIXED_A=$(FIXED_A) DUT=$(DUT) TARGET=$(TARGET) TTD=$(TTD) ROWS=$(ROWS) COLS=$(COLS)
 	$(MAKE) --no-print-directory tvla2   TTD=$(TTD) REPEATS=$(REPEATS) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
-	$(MAKE) --no-print-directory adla    PERM=$(PERM) TTD=$(TTD) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
+	$(MAKE) --no-print-directory adla    TTD=$(TTD) DUT=$(DUT) TARGET=$(TARGET) ROWS=$(ROWS) COLS=$(COLS)
 
 clean:
 	rm -rf $(BUILD) $(TR) $(OUT_T1) $(OUT_T2) $(OUT_AD)
@@ -261,7 +266,7 @@ ACC_DIR      := $(ROOT)/protected_designs/complete_accelerator/shared_mask
 ACC_TRACES   ?= 10000
 ACC_NRQ      ?= 1
 ACC_DOM_REG  ?= 1
-ARM          ?= 0
+ARM          ?=
 SALT         ?= 0
 FUNC_NTEST   ?= 100
 LAT_NBURST   ?= 300
@@ -369,20 +374,20 @@ latency: func_acc
 # ---- everything in one command: functional benches, then both attacker models ----
 acc_all:
 	$(MAKE) --no-print-directory func_acc SEED=$(SEED)
-	$(MAKE) --no-print-directory acc_random ACC_TRACES=$(ACC_TRACES) ACC_NRQ=$(ACC_NRQ) SEED=$(SEED) PERM=$(PERM)
-	$(MAKE) --no-print-directory acc_fixed  ACC_TRACES=$(ACC_TRACES) ACC_NRQ=$(ACC_NRQ) SEED=$(SEED) PERM=$(PERM)
+	$(MAKE) --no-print-directory acc_random ACC_TRACES=$(ACC_TRACES) ACC_NRQ=$(ACC_NRQ) SEED=$(SEED)
+	$(MAKE) --no-print-directory acc_fixed  ACC_TRACES=$(ACC_TRACES) ACC_NRQ=$(ACC_NRQ) SEED=$(SEED)
 
 # ---- one command per attacker model: all four builds ----
 acc_random:
 	@for b in unprotected arr rq both; do \
 	  $(MAKE) --no-print-directory acc_build ABUILD=$$b ACTS=random ACC_TRACES=$(ACC_TRACES) \
-	          ACC_NRQ=$(ACC_NRQ) SEED=$(SEED) PERM=$(PERM) || exit 1; done
+	          ACC_NRQ=$(ACC_NRQ) SEED=$(SEED) || exit 1; done
 	@$(MAKE) --no-print-directory acc_list ACTS=random
 
 acc_fixed:
 	@for b in unprotected arr rq both; do \
 	  $(MAKE) --no-print-directory acc_build ABUILD=$$b ACTS=fixed ACC_TRACES=$(ACC_TRACES) \
-	          ACC_NRQ=$(ACC_NRQ) SEED=$(SEED) PERM=$(PERM) || exit 1; done
+	          ACC_NRQ=$(ACC_NRQ) SEED=$(SEED) || exit 1; done
 	@$(MAKE) --no-print-directory acc_list ACTS=fixed
 
 acc_list:
@@ -394,8 +399,10 @@ acc_list:
 	        $(HERE)/out/adla_outputs/complete_accelerator_$${b}_$(ACTS)/*.png 2>/dev/null; done
 
 # ---- one build, one attacker model ----
-BNAME := complete_accelerator_$(ABUILD)_$(ACTS)
-BSHORT := $(ABUILD)_$(ACTS)
+# ARM=0..3 (RNG experiment) adds _arm<n>_salt<m> to every file name; empty = the normal design
+ARMSFX := $(if $(strip $(ARM)),_arm$(strip $(ARM))_salt$(strip $(SALT)))
+BNAME := complete_accelerator_$(ABUILD)_$(ACTS)$(ARMSFX)
+BSHORT := $(ABUILD)_$(ACTS)$(ARMSFX)
 BTR   := $(HERE)/traces
 BTAG  := $(BNAME)
 BOUT1 := $(HERE)/out/tvla_outputs/$(BNAME)
@@ -413,7 +420,7 @@ acc_build:
 	@for f in $(ACC_COMMON) $(BSRC_$(ABUILD)) $(ACC_TB_TVLA) $(ACC_DIR)/msk_counts.vh $(UNP)/sca_capture.vh; do \
 	  test -f $$f || { echo "  [FAIL] $$f missing"; exit 1; }; done
 	@echo "=== $(BNAME): $(ACC_TRACES) traces, $(ACC_ROWS)x$(ACC_COLS) WAVES=$(ACC_WAVES) ACCW=$(ACC_ACCW) MW=$(ACC_MW) NRQ=$(ACC_NRQ) DOM_REG=$(ACC_DOM_REG), DUMP_TAIL=$(DUMP_TAIL)"
-	$(IVERILOG) -g2012 -I $(UNP) -I $(ACC_DIR) -DRNG_ARM=$(ARM) -DRNG_SALT=$(SALT) \
+	$(IVERILOG) -g2012 -I $(UNP) -I $(ACC_DIR) -DRNG_ARM=$(or $(strip $(ARM)),0) -DRNG_SALT=$(SALT) \
 	       $(BDEF_$(ABUILD)) -o $(BUILD)/tb_tvla_$(BNAME).vvp \
 	       $(ACC_COMMON) $(BSRC_$(ABUILD)) $(ACC_TB_TVLA)
 	$(VVP) -n $(BUILD)/tb_tvla_$(BNAME).vvp +NTRACES=$(ACC_TRACES) +SEED=$(SEED) +MODE=tvla \
@@ -434,10 +441,35 @@ acc_build:
 	@$(call SHORT_T,$(BPFX2),tvla2)
 	@find $(BOUT2) -type f -name '*.png' ! -name '*_tvla2.png' -delete
 	@# ---- ADLA (same dataset) ----
-	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(BTR)/$(BTAG).npz --compare --perm $(PERM) \
+	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(BTR)/$(BTAG).npz --compare \
 	       --plot $(BPFXA) --csv $(BTR)/$(BTAG)_adla.csv
 	@find $(BOUTA) -type f -name '*.png' ! -name '*_adla.png' -delete
 	@rm -f $(BTR)/$(BTAG)_summary.csv $(BTR)/$(BTAG)_tvla2.csv $(BTR)/$(BTAG)_adla.csv
+
+# ---- same traces as acc_build, ADLA only: used by ../Makefile ----
+ADLA_SWEEP ?= 0
+acc_adla:
+	@mkdir -p $(BUILD) $(BTR) $(BOUTA)
+	@echo "=== $(BNAME): $(ACC_TRACES) traces, ADLA only"
+	$(IVERILOG) -g2012 -I $(UNP) -I $(ACC_DIR) -DRNG_ARM=$(or $(strip $(ARM)),0) -DRNG_SALT=$(SALT) \
+	       $(BDEF_$(ABUILD)) -o $(BUILD)/tb_tvla_$(BNAME).vvp \
+	       $(ACC_COMMON) $(BSRC_$(ABUILD)) $(ACC_TB_TVLA)
+	bash $(USCRIPTS)/sim_to_npz.sh $(BTR)/$(BTAG) $(PY) $(VVP) -n $(BUILD)/tb_tvla_$(BNAME).vvp +NTRACES=$(ACC_TRACES) \
+	       +SEED=$(SEED) +MODE=tvla +TVLA_TARGET=wt +ACTS=$(ACTS) +DUMP_TAIL=$(DUMP_TAIL) +TAG=$(BTAG) +OUTDIR=$(BTR)
+	$(PY) $(HERE)/$(SCRIPTS)/check_capture_idle.py --npz $(BTR)/$(BTAG).npz --idle 3
+	@rm -f $(BPFXA)_adla*.csv
+	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(BTR)/$(BTAG).npz --compare --sweep $(ADLA_SWEEP) \
+	       --plot $(BPFXA) --csv $(BPFXA)_adla.csv
+	@find $(BOUTA) -type f -name '*.png' ! -name '*_adla.png' ! -name '*_adla_sweep.png' -delete
+
+# ADLA sensitivity on existing accelerator traces -> <build>_<acts>_sens_{tot,reg,comb}_adla.png
+acc_sensitivity_adla:
+	@test -f $(BTR)/$(BTAG).npz || { echo "  [FAIL] $(BTR)/$(BTAG).npz missing"; exit 1; }
+	@mkdir -p $(SENS_OUT)
+	$(PY) $(HERE)/$(SCRIPTS)/calibrate_sensitivity.py --part adla --npz $(BTR)/$(BTAG).npz --out $(SENS_OUT) \
+	       --proxies $(SENS_PROXY) --trials $(SENS_TRIALS) --seed $(SEED) $(if $(SENS_CYCLES),--cycles $(SENS_CYCLES)) \
+	       > $(SENS_OUT)/$(BSHORT)_sens_adla_log.txt
+	@cat $(SENS_OUT)/$(BSHORT)_sens_adla_log.txt
 
 # ---- detection-sensitivity calibration (synthetic leak planted in existing traces) ----
 # needs traces/complete_accelerator_<ABUILD>_<ACTS>.npz (from acc_build); no new simulation
@@ -546,7 +578,7 @@ requant_tvla:
 	@$(call NAME,$(RQ_PFX2))
 	@find $(RQ_OUT2) -type f -name '*.png' ! -name '*t-statistic.png' -delete
 	@# ---- ADLA (same dataset) ----
-	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(RQ_TR)/$(RQ_TAG).npz --compare --perm $(PERM) \
+	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(RQ_TR)/$(RQ_TAG).npz --compare \
 	       --plot $(RQ_PFXA) --csv $(RQ_TR)/$(RQ_TAG)_adla.csv
 	@$(call NAME_AD,$(RQ_PFXA))
 	@find $(RQ_OUTA) -type f -name '*.png' ! -name '*adla__statistic.png' -delete
@@ -561,12 +593,24 @@ requant_2nd_adla:
 	       --plot $(RQ_PFX2) --csv $(RQ_TR)/$(RQ_TAG)_tvla2.csv
 	@$(call NAME,$(RQ_PFX2))
 	@find $(RQ_OUT2) -type f -name '*.png' ! -name '*t-statistic.png' -delete
-	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(RQ_TR)/$(RQ_TAG).npz --compare --perm $(PERM) \
+	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(RQ_TR)/$(RQ_TAG).npz --compare \
 	       --plot $(RQ_PFXA) --csv $(RQ_TR)/$(RQ_TAG)_adla.csv
 	@$(call NAME_AD,$(RQ_PFXA))
 	@find $(RQ_OUTA) -type f -name '*.png' ! -name '*adla__statistic.png' -delete
 	@rm -f $(RQ_TR)/$(RQ_TAG)_tvla2.csv $(RQ_TR)/$(RQ_TAG)_adla.csv
 	@echo "plots:" && ls -1 $(RQ_PFX2)__t-statistic.png $(RQ_PFXA)__adla__statistic.png
+
+# ADLA only, on the EXISTING requantizer datasets
+requant_adla:
+	@mkdir -p $(RQ_OUTA)
+	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(RQ_TR)/$(RQ_TAG).npz --compare --plot $(RQ_PFXA)
+	@$(call NAME_AD,$(RQ_PFXA))
+	@find $(RQ_OUTA) -type f -name '*.png' ! -name '*adla__statistic.png' -delete
+shuffle_adla:
+	@mkdir -p $(SH_OUTA)
+	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(SH_TR)/$(SH_TAG).npz --compare --plot $(SH_PFXA)
+	@$(call NAME_AD,$(SH_PFXA))
+	@find $(SH_OUTA) -type f -name '*.png' ! -name '*adla__statistic.png' -delete
 
 # Shuffled (unmasked) requantizer: shuffle_func, shuffle_tvla, shuffle_2nd_adla, shuffle_cpa.
 SH_N       ?= 10000
@@ -622,7 +666,7 @@ shuffle_2nd_adla:
 	@$(call NAME,$(SH_PFX2))
 	@find $(SH_OUT2) -type f -name '*.png' ! -name '*t-statistic.png' -delete
 	@# ---- ADLA (same dataset) ----
-	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(SH_TR)/$(SH_TAG).npz --compare --perm $(PERM) \
+	cd $(USCRIPTS) && $(PY) run_adla.py --npz $(SH_TR)/$(SH_TAG).npz --compare \
 	       --plot $(SH_PFXA) --csv $(SH_TR)/$(SH_TAG)_adla.csv
 	@$(call NAME_AD,$(SH_PFXA))
 	@find $(SH_OUTA) -type f -name '*.png' ! -name '*adla__statistic.png' -delete
@@ -657,3 +701,52 @@ shuffle_cpa_only:
 	       --plot $(SH_PFXC)__model-$$m --csv $(SH_PFXC)__model-$$m__cpa.csv > /dev/null || exit 1; \
 	  echo "  model $$m done"; done
 	@echo "plots:" && ls -1 $(SH_OUTC)/*.png
+
+# Array-size sweep (weights as the secret): 1st / 2nd-order TVLA and ADLA of the unprotected and the
+# weight-masked array at SWEEP_SIZES -> out/array_size_sweep_plots/<design>_<n>x<n>_<test>.png + summary plots
+SWEEP_SIZES ?= 2 3 4 5 6 7 8
+SWEEP_N     ?= 10000
+SW_ACC      ?= protected
+SZ          ?= 4
+SWEEP_PLOTS := $(HERE)/$(OUT)/array_size_sweep_plots
+SW_DIR       = $(HERE)/$(BUILD)/sweep_$(SW_ACC)_$(SZ)x$(SZ)
+SW_BASE      = $(SWEEP_PLOTS)/$(SW_ACC)_$(SZ)x$(SZ)
+SW_SRC_unprotected := $(SRC)/multiplier.sv $(SRC)/processing_element.sv $(SRC)/systolic_array.sv
+SW_TB_unprotected  := $(UNP)/tb/tb_tvla_array.sv
+SW_TOP_unprotected := tb_tvla_array
+SW_NAME_unprotected := Unprotected
+SW_SRC_protected   := $(SRC)/multiplier.sv $(RTL_P)/systolic_array_wmask_shared.sv
+SW_TB_protected    := $(HERE)/$(TB)/tb_tvla_wmask_shared_array.sv
+SW_TOP_protected   := tb_tvla_wmask_shared_array
+SW_NAME_protected  := Protected (weight-masked, wmask_shared)
+sweep_one:
+	@rm -rf $(SW_DIR); mkdir -p $(SWEEP_PLOTS) $(SW_DIR)
+	@set -e; T=$(SW_TOP_$(SW_ACC)); \
+	echo "=== $(SW_ACC) $(SZ)x$(SZ), N=$(SWEEP_N)"; \
+	$(IVERILOG) -g2012 -I $(UNP) -I $(HERE)/$(TB) -P$$T.ROWS=$(SZ) -P$$T.COLS=$(SZ) \
+	    -o $(SW_DIR)/sim.vvp $(SW_SRC_$(SW_ACC)) $(SW_TB_$(SW_ACC)); \
+	bash $(USCRIPTS)/sim_to_npz.sh $(SW_DIR)/sweep $(PY) $(VVP) $(SW_DIR)/sim.vvp +NTRACES=$(SWEEP_N) +SEED=$(SEED) \
+	    +MODE=tvla +TVLA_TARGET=wt $(FIXARGS) +TAG=sweep +OUTDIR=$(SW_DIR); \
+	export PLOT_TITLE_SUFFIX="$(SW_NAME_$(SW_ACC)) design - $(SZ)x$(SZ) systolic array (N=$(SWEEP_N) traces)"; \
+	cd $(USCRIPTS); \
+	$(PY) run_tvla.py --npz $(SW_DIR)/sweep.npz --plot $(SW_DIR)/p1 --csv $(SW_DIR)/s1.csv; \
+	$(PY) $(HERE)/$(SCRIPTS)/run_tvla_second_order.py --npz $(SW_DIR)/sweep.npz --compare \
+	    --plot $(SW_DIR)/p2 --csv $(SW_DIR)/s2.csv; \
+	$(PY) run_adla.py --npz $(SW_DIR)/sweep.npz --plot $(SW_DIR)/pa --csv $(SW_DIR)/sa.csv; \
+	cp $(SW_DIR)/p1_t.png $(SW_BASE)_first_order_tvla_t_statistic.png; \
+	cp $(SW_DIR)/p2_t.png $(SW_BASE)_second_order_tvla_t_statistic.png; \
+	cp $(SW_DIR)/pa_adla.png $(SW_BASE)_adla_statistic.png
+
+sweep_plot:
+	@rm -f $(BUILD)/sweep_metrics.csv
+	@for z in $(SWEEP_SIZES); do for a in unprotected protected; do d=$(HERE)/$(BUILD)/sweep_$${a}_$${z}x$$z; \
+	  $(PY) $(SCRIPTS)/sweep_summary.py collect --metrics $(BUILD)/sweep_metrics.csv --acc $$a --size $$z \
+	    --t1 $$d/s1.csv --t2 $$d/s2.csv --adla $$d/sa.csv || exit 1; done; done
+	$(PY) $(SCRIPTS)/sweep_summary.py plot --metrics $(BUILD)/sweep_metrics.csv --outdir $(SWEEP_PLOTS) --n $(SWEEP_N)
+
+array_sweep:
+	@for z in $(SWEEP_SIZES); do for a in unprotected protected; do \
+	  $(MAKE) --no-print-directory sweep_one SW_ACC=$$a SZ=$$z || exit 1; done; done
+	$(MAKE) --no-print-directory sweep_plot
+
+.PHONY: adla_rerun acc_adla acc_sensitivity_adla requant_adla shuffle_adla sweep_one sweep_plot array_sweep
