@@ -1,0 +1,60 @@
+=== [both] check: 2 traces in RTL, zero-delay GLS and SDF GLS
+vvp -n /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/tb_rtl.vvp +NTRACES=2 +SEED=1 +MODE=tvla +TVLA_TARGET=wt \
+  +TAG=rtl +OUTDIR=/home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check +READOUT=1 > /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/rtl.log
+vvp -n /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/tb_gls_zd.vvp +NTRACES=2 +SEED=1 +MODE=tvla +TVLA_TARGET=wt \
+  +TAG=zd +OUTDIR=/home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check +READOUT=1 +CAPTURE=$(cat /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/capture.txt) > /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/zd.log
+vvp -n /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/tb_gls.vvp +NTRACES=2 +SEED=1 +MODE=tvla +TVLA_TARGET=wt \
+  +TAG=sdf +OUTDIR=/home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check +READOUT=1 +CAPTURE=$(cat /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/capture.txt) > /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/sdf.log
+python3 /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/scripts/gls_power.py --vcd /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/zd.vcd --meta /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/zd.meta.csv \
+  --caps /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/caps.txt --out /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/zd.npz --vdd 1.1 --bin-ps 0 --lib /home/ihs24/Desktop/Secure-AI-Accelerator-Design/pdk/freepdk-45nm/stdcells.lib \
+  --clk-ns 10.0 --capture $(cat /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/capture.txt) --power-model "gate-level FreePDK45, zero delay: no glitches (check reference only); switching + cell internal energy"
+[gls_power] 51 blocks: u_load_ctrl, u_wrng, u_array, u_rqs, u_psum_accum, u_if_gb, u_fl_gbm, u_fl_gb ...
+[gls_power] energy model: switching + cell internal + hidden + clock pin (stdcells.lib); 11484 flip-flops with clock-pin energy
+[gls_power] 75075 nets counted (22968 flip-flop outputs, 52107 combinational); 1 dumped names not in the caps file (cell-internal / unused)
+[gls_power] gate-level FreePDK45, zero delay: no glitches (check reference only); switching + cell internal energy
+[gls_power] dut=flexnn_top_protected mode=tvla : 2 traces x 167 cycles, T=10.00 ns
+[gls_power] mean per cycle: P_reg=86570.0 fJ  P_comb=8866.6 fJ  P_tot=95436.7 fJ  (glitch energy 0.0 % of P_tot)
+[gls_power] switching energy 6.5 % of P_tot, cell internal/hidden/clock-pin 93.5 %
+[gls_power] toggles: 909542 needed + 0 extra (glitch) = +0.0 % ; 0 x/z transitions skipped
+[gls_power] wrote /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/zd.npz in 8 s
+python3 /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/scripts/gls_power.py --vcd /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/sdf.vcd --meta /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/sdf.meta.csv \
+  --caps /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/caps.txt --out /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/sdf.npz --vdd 1.1 --bin-ps 0 --lib /home/ihs24/Desktop/Secure-AI-Accelerator-Design/pdk/freepdk-45nm/stdcells.lib \
+  --clk-ns 10.0 --capture $(cat /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/capture.txt) --power-model "gate-level FreePDK45, SDF delays: glitches included; switching + cell internal energy"
+[gls_power] 51 blocks: top, g_act_spad[0].u_act_spad, g_act_spad[1].u_act_spad, g_act_spad[2].u_act_spad, g_act_spad[3].u_act_spad, g_act_spad[4].u_act_spad, u_ag, u_array ...
+[gls_power] energy model: switching + cell internal + hidden + clock pin (stdcells.lib); 11484 flip-flops with clock-pin energy
+[gls_power] 75075 nets counted (22968 flip-flop outputs, 52107 combinational); 1 dumped names not in the caps file (cell-internal / unused)
+[gls_power] gate-level FreePDK45, SDF delays: glitches included; switching + cell internal energy
+[gls_power] dut=flexnn_top_protected mode=tvla : 2 traces x 167 cycles, T=10.00 ns
+[gls_power] mean per cycle: P_reg=86570.0 fJ  P_comb=12550.4 fJ  P_tot=99120.4 fJ  (glitch energy 3.7 % of P_tot)
+[gls_power] switching energy 7.7 % of P_tot, cell internal/hidden/clock-pin 92.3 %
+[gls_power] toggles: 909542 needed + 249474 extra (glitch) = +27.4 % ; 0 x/z transitions skipped
+[gls_power] wrote /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check/sdf.npz in 8 s
+python3 /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/scripts/check_gls.py /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/check
+  SDF annotation            : all applied
+  outputs zd  == RTL : yes
+  outputs sdf == RTL : yes
+  P_func  SDF vs zero delay : relative difference 3.39e-16 
+  needed toggles per cycle  : identical
+  glitch energy share       : zero delay 0.00 %, SDF 3.72 %
+  toggles in the windows    : zero delay 909542, SDF 1159016 (+27.4 %)
+CHECK PASS
+=== [both] check_seeds: 32 jobs, 4 traces each
+make --no-print-directory -j32 seed_jobs
+python3 /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/scripts/check_masks.py --vh /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/mask_seeds.vh --traces 1250 --outputs /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/rtl /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j0.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j1.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j2.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j3.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j4.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j5.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j6.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j7.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j8.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j9.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j10.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j11.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j12.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j13.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j14.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j15.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j16.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j17.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j18.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j19.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j20.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j21.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j22.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j23.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j24.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j25.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j26.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j27.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j28.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j29.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j30.masks.csv /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/both/seeds/gls_j31.masks.csv
+  [masks] 32 jobs, 128 traces, 12 generator words: every start state differs
+  [masks]   u_array/u_mgen[0]                   235 steps per trace,    9407520 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[0]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[1]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[2]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[3]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[4]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[5]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[6]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_core[0].u_rng[7]             45 steps per trace,    1801440 states, no repeat
+  [masks]   u_rqs/g_rfr.u_rfr[0]                  8 steps per trace,     320256 states, no repeat
+  [masks]   u_rqs/g_rfr.u_rfr[1]                  8 steps per trace,     320256 states, no repeat
+  [masks]   u_wrng[0]                            90 steps per trace,    3602880 states, no repeat
+  [masks] full run of 32 jobs x 1250 traces: 28062432 mask-generator states, all different
+  [masks] random weights / activations: 1801440 generator states, all different
+  [masks] 2560 accelerator outputs equal the RTL in all 32 jobs
+  [masks] PASS

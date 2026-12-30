@@ -14,8 +14,10 @@ protected_designs/complete_accelerator/*/build/
 protected_designs/complete_accelerator/*/traces/
 protected_designs/shuffled_requantizer/build/
 
-# FreePDK45 kit (cloned separately into pdk/freepdk-45nm)
-/pdk/
+# FreePDK45 kit: pdk/freepdk-45nm is a git submodule (only its commit is
+# tracked); anything else put under pdk/ stays out of the repository
+/pdk/*
+!/pdk/freepdk-45nm
 
 # Large, regenerable physical-design outputs of the timing flow. The small
 # reports and metrics (*.rpt, *_metrics.txt, scope_area.tsv) stay tracked.

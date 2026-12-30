@@ -123,10 +123,14 @@ module tb_tvla_accelerator_gls;
     // every net of the netlist, one $dumpvars(1, ...) per netlist module
     // instance, so the dump never goes inside a standard cell; plus the
     // window flag sca_win, from which gls_power.py finds the capture windows
+    // +NODUMP skips the dump entirely (Icarus appends ".vcd" to a name without
+    // an extension, so $dumpfile("/dev/null") would open "/dev/null.vcd" and fail)
     initial begin
         #1;
-        `include "dump_scopes.vh"
-        $dumpvars(0, tb_tvla_accelerator_gls.sca_win);
+        if (!$test$plusargs("NODUMP")) begin
+            `include "dump_scopes.vh"
+            $dumpvars(0, tb_tvla_accelerator_gls.sca_win);
+        end
     end
   `endif
 `endif
@@ -280,8 +284,7 @@ module tb_tvla_accelerator_gls;
         end
 
 `ifdef GLS
-        if ($test$plusargs("NODUMP")) $dumpfile("/dev/null");
-        else                          $dumpfile({OUTDIR, "/", TAG, ".vcd"});
+        if (!$test$plusargs("NODUMP")) $dumpfile({OUTDIR, "/", TAG, ".vcd"});
 `endif
         if (READOUT != 0) out_fd = $fopen({OUTDIR, "/", TAG, ".outputs.csv"}, "w");
 

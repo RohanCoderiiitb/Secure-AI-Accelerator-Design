@@ -1,0 +1,7 @@
+=== [indep] check: 2 traces in RTL, zero-delay GLS and SDF GLS
+vvp -n /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/tb_rtl.vvp +NTRACES=2 +SEED=1 +MODE=tvla +TVLA_TARGET=wt \
+  +TAG=rtl +OUTDIR=/home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/check +READOUT=1 > /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/check/rtl.log
+vvp -n /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/tb_gls_zd.vvp +NTRACES=2 +SEED=1 +MODE=tvla +TVLA_TARGET=wt \
+  +TAG=zd +OUTDIR=/home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/check +READOUT=1 +CAPTURE=$(cat /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/capture.txt) > /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/check/zd.log
+vvp -n /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/tb_gls.vvp +NTRACES=2 +SEED=1 +MODE=tvla +TVLA_TARGET=wt \
+  +TAG=sdf +OUTDIR=/home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/check +READOUT=1 +CAPTURE=$(cat /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/capture.txt) > /home/ihs24/Desktop/Secure-AI-Accelerator-Design/security_analyses/gls_sdf/build/indep/check/sdf.log

@@ -1,0 +1,18 @@
+  Eq. (3) written out: 0.5467569652   adla.py: 0.5467569652
+  scipy not installed: threshold recomputation skipped
+  no leak, continuous: mean A2 1.02 (theory 1), max of 600 cycles 9.79, > 2.49: 5.3 % (theory 5)
+  no leak, 30 levels : mean A2 1.01 (theory 1), max of 600 cycles 5.84, > 2.49: 5.3 % (theory 5)
+  no leak, 2 levels  : mean A2 1.04 (theory 1), max of 600 cycles 5.41, > 2.49: 3.8 % (theory 5)
+  planted mean leak A2 = 41.4, planted variance leak A2 = 40.8 (both must exceed 11.18)
+[SELF-TEST] PASS
+calibrate_sensitivity.py self-test (first order, second order, spread):
+  shift model vs theory: [0.    0.    0.23  0.968] [0.    0.    0.239 0.973]
+  pitfall (raw scale, fixed HD = 4): [0. 0. 0.] (must stay ~0)
+  spread m=4 vs theory: [0.    0.    0.673 1.   ] [0.    0.001 0.665 1.   ]
+  ADLA, continuous data: shift [0. 0. 1.], variance [0. 0. 1.] (none, tiny, large leak)
+  ADLA, whole-toggle data: shift [0. 0. 1.], variance [0. 0. 1.] (none, tiny, large leak)
+[SELF-TEST] PASS
+  bivariate vs theory: [0.    0.    0.    0.143 0.643] [0.    0.    0.003 0.13  0.625]
+  bivariate leak seen by univariate tests: t1 -0.15, t2 0.22 (must stay small)
+  bivariate, spreads 1000x apart vs theory: [0.    0.    0.    0.127 0.58 ] [0.    0.    0.003 0.13  0.625]
+[SELF-TEST] PASS

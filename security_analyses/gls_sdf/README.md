@@ -43,7 +43,7 @@ RTL ──Yosys──► gates ──OpenROAD──► placed + buffered + clock
 | Tool | Used for |
 |---|---|
 | `yosys` | synthesis |
-| `openroad` | placement, buffering, clock tree (step `pnr`) |
+| `openroad` | placement, buffering, clock tree, routing, OpenRCX extraction (step `pnr`) |
 | `sta` (OpenSTA) | SDF + capacitances |
 | `iverilog` / `vvp` | simulation (needs `-gspecify` support: any recent version) |
 | `python3` + `numpy` | trace building |
@@ -108,7 +108,7 @@ Trace runs refuse to start until `make check` has passed for that build.
 | Step | Command | What happens | Output (in `build/<BUILD>/`) |
 |---|---|---|---|
 | 1 | `make synth` | Yosys turns the RTL into FreePDK45 gates. Top-level blocks (array, accumulator, requantizer, buffers, …) stay separate modules, so every net can be traced back to its block | `netlist_synth.v`, `yosys.log` |
-| 2 | `make pnr` | OpenROAD places the gates, adds buffers on high-fanout nets, resizes gates, builds the clock tree, repairs setup/hold. **Needed**: the raw Yosys netlist has single gates driving 2000+ inputs and paths of 40–140 ns on a 10 ns clock | `netlist_pnr.v`, `pnr.spef`, `pnr_timing.rpt` |
+| 2 | `make pnr` | OpenROAD places the gates, adds buffers on high-fanout nets, resizes gates, builds the clock tree, repairs setup/hold, then routes the design (global + detailed) and extracts the wire parasitics from the detailed routes with OpenRCX (`RCX_RULES`, default `timing/pdk_extras/freepdk45_rcx_patterns.rules`; set it empty to estimate wire RC from the global routes instead). **Needed**: the raw Yosys netlist has single gates driving 2000+ inputs and paths of 40–140 ns on a 10 ns clock | `netlist_pnr.v`, `pnr.spef` (extracted), `pnr_timing.rpt`, `route_drc.rpt`, `pnr.odb` |
 | 3 | `make sta` | OpenSTA checks timing, writes the SDF (`-include_typ`, which Icarus needs) and the capacitance of every net | `delays.sdf`, `caps.txt`, `sta_timing.rpt` |
 | 4 | `make sdf` | `sdf_for_icarus.py` fixes the SDF for Icarus (Icarus silently ignores conditional `COND` delays and wire `INTERCONNECT` delays: they are merged into plain gate delays) and gives every standard cell a plain instance name in both the SDF and a simulation copy of the netlist (Icarus cannot match names containing `.`; net names are unchanged). `gen_dump.py` lists the netlist scopes to dump | `delays_icarus.sdf`, `netlist_sim.v`, `dump_scopes.vh` |
 | 5 | `make calib` | Runs the bench on the **RTL** once to find the capture-window length (same rule as the RTL TVLA bench; internal signals it needs do not exist in a netlist) | `capture.txt` |
@@ -171,6 +171,8 @@ the next. Registers vs combinational is decided by the cell driving the net
 | `KEEP_VCD` | 0 | 1 = write the VCD to disk and keep it (≈ 5 MB per trace!) |
 | `CHECK_N` | 2 | traces used by `make check` |
 | `CORE_UTIL` | 50 | OpenROAD floorplan utilisation (%) |
+| `RCX_RULES` | `<repo>/timing/pdk_extras/freepdk45_rcx_patterns.rules` | OpenRCX rules for the post-route wire parasitics (empty = estimate from the global routes) |
+| `PNR_THREADS` | 8 | OpenROAD threads (detailed routing) |
 | `PDK_DIR` | `<repo>/pdk/freepdk-45nm` | where FreePDK45 is (the repo-root kit, shared with `timing/`) |
 
 More knobs:

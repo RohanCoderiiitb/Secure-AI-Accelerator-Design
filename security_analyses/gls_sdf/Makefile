@@ -61,6 +61,10 @@ USCRIPTS := $(UNP)/scripts
 PSCRIPTS := $(ROOT)/security_analyses/protected/scripts
 # FreePDK45: the repo-root kit, shared with timing/
 PDK_DIR  ?= $(ROOT)/pdk/freepdk-45nm
+# OpenRCX rules for FreePDK45 (from ORFS nangate45, same metal stack), used to
+# extract the wire parasitics from the detailed routes; empty = estimate instead
+RCX_RULES ?= $(ROOT)/timing/pdk_extras/freepdk45_rcx_patterns.rules
+PNR_THREADS ?= 8
 LIB      := $(PDK_DIR)/stdcells.lib
 CELL_V   := $(PDK_DIR)/stdcells.v
 TECH_LEF := $(PDK_DIR)/rtk-tech.lef
@@ -219,11 +223,13 @@ $(BD)/netlist_synth.v: $(SRCS) $(HERE)/synth/synth.tcl
 # ---------------------------------------------------------------- 2. place + buffer + clock tree
 pnr: check_build $(BD)/netlist_pnr.v
 $(BD)/netlist_pnr.v: $(BD)/netlist_synth.v $(HERE)/pnr/pnr.tcl $(HERE)/pnr/gls.sdc
-	@echo "=== [$(BUILD)] openroad: place, buffer, clock tree, timing repair"
+	@echo "=== [$(BUILD)] openroad: place, buffer, clock tree, timing repair, routing, RCX"
 	TECH_LEF=$(TECH_LEF) CELL_LEF=$(CELL_LEF) LIB=$(LIB) NETLIST_IN=$< TOP=$(TOP) \
 	SDC=$(HERE)/pnr/gls.sdc CLK_NS=$(CLK_NS_R) OUT_DIR=$(BD) CORE_UTIL=$(CORE_UTIL) \
+	RCX_RULES=$(RCX_RULES) THREADS=$(PNR_THREADS) \
 	  $(OPENROAD) -no_splash -exit -log $(BD)/openroad.log $(HERE)/pnr/pnr.tcl > /dev/null \
 	  || { echo "  [FAIL] openroad -- last lines of $(BD)/openroad.log:"; tail -25 $(BD)/openroad.log; exit 1; }
+	@grep -E "^\[pnr\]" $(BD)/openroad.log || true
 	@grep -E "^(wns|tns)" $(BD)/pnr_timing.rpt || true
 
 # ---------------------------------------------------------------- 3. delays + capacitances
